@@ -444,7 +444,7 @@ function renderMpResults() {
 
   return el("section", { class: "results" }, [
     el("div", { class: `stamp ${outcome === "lose" ? "fail" : "pass"}` }, [
-      el("span", { class: "stamp-top", text: `${s.levels[snap.level].name} ✈` }),
+      el("span", { class: "stamp-top", text: s.levels[snap.level].name }),
       el("h2", { class: "score outcome", text: s[outcome] }),
       el("span", { class: "stamp-bottom", text: `${mine} – ${theirs}` }),
     ]),

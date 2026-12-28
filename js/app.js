@@ -1,6 +1,7 @@
 // Lógica del quiz. Sin dependencias: el estado vive en `state` y render() repinta la pantalla.
 const ROUND_SIZE = 5;
 const LEVELS = ["easy", "medium", "hard"];
+const LEVEL_KM = { easy: "5K", medium: "21K", hard: "42K" }; // distancia que se ve en el dorsal de cada nivel
 const MAX_HINTS = 3;
 const MAX_TRIES = 3; // oportunidades por pregunta al escribir (nivel hard)
 
@@ -116,7 +117,7 @@ function setFx(kind, index = state.index) {
 const clearFx = () => document.getElementById("fx-layer")?.replaceChildren();
 
 const FX_EMOJI = {
-  ok: ["🎉", "🥳", "⭐", "✈️", "🌍", "🏆", "🔥", "👏", "✨", "🎊"],
+  ok: ["🎉", "🥳", "⭐", "🏅", "🏃", "🏆", "🔥", "👏", "✨", "🎊"],
   ko: ["💥", "😵", "❌", "🙈", "💀", "🧨", "😱", "🌪️"],
   retry: ["❌", "🤔", "😬"],
 };
@@ -368,7 +369,7 @@ function renderHome() {
             el("span", { class: "level-desc", text: tx("levelDesc")[level] }),
           ]),
           el("span", { class: "ticket-stub" }, [
-            el("span", { class: "stub-plane", "aria-hidden": "true", text: "✈" }),
+            el("span", { class: "stub-km", "aria-hidden": "true", text: LEVEL_KM[level] }),
             el("span", { text: tx("countries")(items().filter((c) => c.tier === level).length) }),
             el("strong", { text: best[scoreKey(level)] === undefined ? s.noBest : s.best(best[scoreKey(level)]) }),
           ]),
@@ -526,7 +527,7 @@ function renderResults() {
 
   return el("section", { class: "results" }, [
     el("div", { class: `stamp ${score >= 3 ? "pass" : "fail"}` }, [
-      el("span", { class: "stamp-top", text: "Trotamundos ✈" }),
+      el("span", { class: "stamp-top", text: "Trotamundos" }),
       el("h2", { class: "score", text: s.resultTitle(score) }),
       el("span", { class: "stamp-bottom", text: s.levels[state.level].name }),
     ]),

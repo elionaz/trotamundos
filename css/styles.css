@@ -1,50 +1,53 @@
-/* Tema "turista mundial": papel de pasaporte, billetes de avión, postales y sellos. */
+/* Tema "maratón del saber": carrera con colores de fiesta mexicana. Papel picado bajo la
+   cabecera, niveles como dorsales (5K, 21K, 42K), tarjetas de pregunta y medalla en la meta. */
 :root {
   color-scheme: light dark;
-  --bg: #f3e7cd;
-  --dot: #e0d0aa;
-  --surface: #fffaf0;
-  --text: #1c2a4a;
-  --muted: #6a6048;
-  --border: #d6c59c;
-  --navy: #16294d;
-  --on-navy: #f6ecd4;
-  --gold: #edae49;
-  --primary: #16294d;
-  --on-primary: #f6ecd4;
+  --bg: #fbf1e1;
+  --dot: #f0dfc6;
+  --surface: #fffdf8;
+  --text: #2b1035;
+  --muted: #6b5766;
+  --border: #e2cfb8;
+  --navy: #2b1035;
+  --on-navy: #fff4e2;
+  --gold: #ffb81c;
+  --primary: #c40069;
+  --on-primary: #ffffff;
+  --on-lvl: #ffffff;
   --ok: #1f7a4d;
   --ok-bg: #dff1e3;
   --ko: #bf2f3f;
   --ko-bg: #f9e1dd;
-  --easy: #00798c;
-  --medium: #a8650a;
-  --hard: #c2334a;
+  --easy: #00807a;
+  --medium: #b55a00;
+  --hard: #c40069;
   --postcard: #ffffff;
-  --shadow: rgba(60, 40, 10, 0.22);
+  --shadow: rgba(70, 20, 50, 0.2);
   --radius: 14px;
-  --font-display: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  --font-display: Rockwell, "Rockwell Nova", "Roboto Slab", "American Typewriter", Georgia, serif;
   --font-stamp: "American Typewriter", "Courier New", ui-monospace, monospace;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #0e1829;
-    --dot: #1a2942;
-    --surface: #17253f;
-    --text: #f3e9d2;
-    --muted: #a9b4c9;
-    --border: #34466a;
-    --navy: #0a1220;
-    --primary: #edae49;
-    --on-primary: #14213a;
+    --bg: #1b0f23;
+    --dot: #291833;
+    --surface: #2b1a37;
+    --text: #fbeede;
+    --muted: #c5b3c6;
+    --border: #4d355b;
+    --navy: #120916;
+    --primary: #ff6fb5;
+    --on-primary: #2b0a1c;
+    --on-lvl: #1b0f23;
     --ok: #6fd49a;
     --ok-bg: #143326;
     --ko: #ff8f98;
     --ko-bg: #3b1a20;
-    --easy: #56c8d6;
-    --medium: #edae49;
-    --hard: #ff8f98;
-    --postcard: #f6ecd4;
+    --easy: #4fd1c5;
+    --medium: #ffb347;
+    --hard: #ff7ab8;
+    --postcard: #fff4e2;
     --shadow: rgba(0, 0, 0, 0.5);
   }
 }
@@ -67,11 +70,26 @@ button { cursor: pointer; }
 button:disabled { cursor: default; }
 :focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 
-/* Cabecera: tapa de pasaporte */
+/* Cabecera, con una tira de papel picado colgando debajo */
 .top {
+  position: relative;
   background: var(--navy);
   color: var(--on-navy);
-  border-bottom: 4px solid var(--gold);
+}
+.top::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  height: 20px;
+  background: repeating-linear-gradient(
+    90deg,
+    #e4007c 0 44px, #ffb81c 44px 88px, #00a6a6 88px 132px, #7b3fa0 132px 176px, #2fa84f 176px 220px, #f26a1b 220px 264px
+  );
+  -webkit-mask: radial-gradient(circle at 50% 0, #000 20px, transparent 21px) 0 0 / 44px 100% repeat-x;
+  mask: radial-gradient(circle at 50% 0, #000 20px, transparent 21px) 0 0 / 44px 100% repeat-x;
+  pointer-events: none;
 }
 .top-inner {
   display: flex;
@@ -102,7 +120,8 @@ button:disabled { cursor: default; }
   border: 2px solid var(--gold);
   border-radius: 50%;
   color: var(--gold);
-  font-size: 1rem;
+  font-size: 1.05rem;
+  line-height: 1;
 }
 .lang { display: flex; border: 1px solid var(--gold); border-radius: 999px; overflow: hidden; }
 .lang button {
@@ -114,9 +133,9 @@ button:disabled { cursor: default; }
   font-weight: 700;
   color: var(--on-navy);
 }
-.lang button[aria-pressed="true"] { background: var(--gold); color: #14213a; }
+.lang button[aria-pressed="true"] { background: var(--gold); color: #2b1035; }
 
-main { max-width: 720px; margin: 0 auto; padding: 24px 20px 56px; }
+main { max-width: 720px; margin: 0 auto; padding: 42px 20px 56px; }
 
 h2 { font-size: 1.2rem; margin: 0 0 12px; }
 h3 {
@@ -145,7 +164,7 @@ h3 {
 }
 .tagline { color: var(--muted); margin: 10px 0 26px; font-size: 1.05rem; max-width: 34em; }
 
-/* Niveles: billetes de avión */
+/* Niveles: dorsales de carrera, con sus cuatro ojales y la distancia en la franja de color */
 .levels { display: grid; gap: 16px; }
 .level {
   position: relative;
@@ -164,16 +183,17 @@ h3 {
 .level::before, .level::after {
   content: "";
   position: absolute;
-  right: 122px;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  background: var(--bg);
-  border: 1px solid var(--border);
+  top: 9px;
+  bottom: 9px;
+  width: 9px;
+  background:
+    radial-gradient(circle, var(--bg) 3px, var(--border) 3.5px 4.5px, transparent 5px) top / 9px 9px no-repeat,
+    radial-gradient(circle, var(--bg) 3px, var(--border) 3.5px 4.5px, transparent 5px) bottom / 9px 9px no-repeat;
+  pointer-events: none;
 }
-.level::before { top: -11px; }
-.level::after { bottom: -11px; }
-.ticket-main { display: grid; gap: 2px; padding: 18px 20px; border-left: 8px solid var(--lvl); }
+.level::before { left: 9px; }
+.level::after { right: 9px; filter: brightness(0.92); }
+.ticket-main { display: grid; gap: 2px; padding: 18px 20px 18px 30px; }
 .level-kicker { color: var(--lvl); }
 .level-name { font-family: var(--font-display); font-size: 1.7rem; font-weight: 700; line-height: 1.15; }
 .level-desc { color: var(--muted); }
@@ -182,15 +202,14 @@ h3 {
   align-content: center;
   justify-items: center;
   gap: 2px;
-  padding: 14px 10px;
-  border-left: 2px dashed var(--border);
+  padding: 14px 22px 14px 10px;
+  background: var(--lvl);
   font-family: var(--font-stamp);
   font-size: 0.82rem;
-  color: var(--muted);
+  color: var(--on-lvl);
   text-align: center;
 }
-.ticket-stub strong { color: var(--text); }
-.stub-plane { font-size: 1.5rem; line-height: 1; color: var(--lvl); }
+.stub-km { font: 800 2.1rem / 1 var(--font-display); letter-spacing: -0.02em; }
 .level-easy { --lvl: var(--easy); }
 .level-medium { --lvl: var(--medium); }
 .level-hard { --lvl: var(--hard); }
@@ -230,7 +249,7 @@ h3 {
 
 .prompt { text-align: center; font-family: var(--font-display); font-size: 1.45rem; margin-bottom: 14px; }
 
-/* Bandera: postal */
+/* Tarjeta de pregunta */
 .flag-box { display: flex; justify-content: center; padding: 6px 0 4px; }
 .postcard {
   display: flex;
@@ -251,7 +270,7 @@ h3 {
   filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.35));
 }
 
-/* Pistas: etiquetas de equipaje */
+/* Pistas: etiquetas */
 .hints { list-style: none; margin: 16px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; min-height: 36px; }
 .hints li {
   display: flex;
@@ -337,31 +356,46 @@ h3 {
 .feedback.ko { color: var(--ko); }
 .quiz-foot #next-btn { margin-left: auto; }
 
-/* Resultados: sello de pasaporte */
+/* Resultados: medalla de meta, dorada si se aprueba (o se gana el duelo) y plateada si no */
 .results { text-align: center; }
 .stamp {
+  position: relative;
   display: grid;
   place-content: center;
   gap: 2px;
   width: 200px;
   height: 200px;
-  margin: 14px auto 18px;
-  border: 4px solid currentColor;
+  margin: 58px auto 18px;
+  border: 5px solid var(--rim);
   border-radius: 50%;
-  outline: 2px dashed currentColor;
-  outline-offset: -14px;
+  outline: 2px dashed var(--rim);
+  outline-offset: -15px;
+  background: var(--metal);
+  color: var(--engraving);
+  box-shadow: 0 6px 0 var(--rim), 0 16px 26px -12px var(--shadow);
   font-family: var(--font-stamp);
   text-transform: uppercase;
   letter-spacing: 0.1em;
-  transform: rotate(-9deg);
-  animation: stamp-in 0.35s ease-out;
+  animation: stamp-in 0.45s cubic-bezier(0.3, 1.4, 0.5, 1);
 }
-.stamp.pass { color: var(--ok); }
-.stamp.fail { color: var(--ko); }
+/* Listón de la medalla */
+.stamp::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 2px);
+  width: 84px;
+  height: 46px;
+  transform: translateX(-50%);
+  background: linear-gradient(90deg, #e4007c 0 34%, #ffb81c 34% 66%, #00a6a6 66%);
+  clip-path: polygon(0 0, 100% 0, 76% 100%, 24% 100%);
+}
+.stamp.pass { --metal: radial-gradient(circle at 34% 28%, #fff0b8, #ffcb3d 55%, #eda900); --rim: #c48700; --engraving: #4a2c00; }
+.stamp.fail { --metal: radial-gradient(circle at 34% 28%, #f6f7f9, #cfd4db 55%, #a7aeb9); --rim: #7f8794; --engraving: #2f3743; }
 .stamp-top, .stamp-bottom { font-size: 0.75rem; font-weight: 700; }
 .score { font-size: 2rem; margin: 2px 0; letter-spacing: 0.04em; }
 @keyframes stamp-in {
-  from { transform: rotate(-9deg) scale(1.6); opacity: 0; }
+  from { transform: translateY(-40px) scale(0.6); opacity: 0; }
 }
 .result-msg { font-family: var(--font-display); font-size: 1.5rem; margin: 4px 0; }
 .result-meta { display: flex; justify-content: center; flex-wrap: wrap; gap: 14px; color: var(--muted); margin: 0; }
@@ -391,8 +425,8 @@ h3 {
   .options { grid-template-columns: 1fr; }
   .postcard { height: 200px; padding: 14px 14px 20px; }
   .level { grid-template-columns: 1fr 104px; }
-  .level::before, .level::after { right: 94px; }
   .level-name { font-size: 1.4rem; }
+  .stub-km { font-size: 1.7rem; }
 }
 
 /* Interruptor del cronómetro */
@@ -426,7 +460,7 @@ h3 {
 .switch[aria-checked="true"] { background: var(--ok); }
 .switch[aria-checked="true"]::after { transform: translateX(22px); }
 
-/* Sello sobre la postal al responder */
+/* Sello sobre la tarjeta al responder */
 .verdict {
   position: absolute;
   top: -14px;
@@ -754,7 +788,7 @@ img.fx-p { width: 58px; border-radius: 3px; box-shadow: 0 2px 6px rgba(0, 0, 0, 
   place-items: center;
   width: 1.9em;
   height: 1.9em;
-  background: linear-gradient(160deg, #00798c, #16294d);
+  background: linear-gradient(160deg, #00857f, #2b1035);
   color: #fffaf0;
   border: 0.06em solid #edae49;
   border-radius: 0.16em;
@@ -766,7 +800,7 @@ img.fx-p { width: 58px; border-radius: 3px; box-shadow: 0 2px 6px rgba(0, 0, 0, 
 
 /* Temas de texto (literatura, estados de México): el enunciado va escrito en la postal */
 .postcard:has(.clue-card) { height: auto; min-height: 250px; }
-.clue-card { display: grid; justify-items: center; gap: 10px; padding: 8px 6px; color: #1c2a4a; text-align: center; }
+.clue-card { display: grid; justify-items: center; gap: 10px; padding: 8px 6px; color: #2b1035; text-align: center; }
 .clue-icon { font-size: 2.6rem; line-height: 1; }
 .clue-text { font: 700 clamp(1.25rem, 5vw, 1.6rem) / 1.25 var(--font-display); text-wrap: balance; }
 .clue-card.literature .clue-text { font-style: italic; font-size: clamp(1.5rem, 6.5vw, 2.1rem); }
