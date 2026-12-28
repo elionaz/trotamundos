@@ -2,57 +2,75 @@
 
 Quiz para estudiar banderas del mundo, la tabla periódica, literatura y los estados de México: tandas de 5 preguntas, tres niveles, pistas y duelo en red contra otra persona. Sin login, sin dependencias y sin build.
 
-## Descargar y jugar
+## Cómo jugar, paso a paso
 
-1. Instala Node.js: es lo único que hace falta. Los pasos están en [Instalar Node.js](#instalar-nodejs), más abajo.
-2. Descarga el juego: **[trotamundos-main.zip](https://github.com/elionaz/trotamundos/archive/refs/heads/main.zip)** y descomprímelo. (O con git: `git clone https://github.com/elionaz/trotamundos.git`.)
-3. Abre una terminal dentro de la carpeta descomprimida (`trotamundos-main`; [cómo abrirla](#abrir-una-terminal-en-la-carpeta-del-juego)) y ejecuta:
+No hace falta saber de computadoras. La primera vez toma unos 10 minutos; después, menos de uno.
 
-   ```sh
-   node server.js
-   ```
+### Paso 1. Instalar Node.js (solo la primera vez)
 
-4. Abre <http://localhost:5173> en el navegador.
+Node.js es un programa gratuito que el juego necesita para funcionar. Se instala como cualquier otro.
 
-Al arrancar imprime también la dirección para otros dispositivos de tu red local. Para cerrarlo, `Ctrl+C` en la terminal. Si el puerto está ocupado: `PORT=8080 node server.js` (en Windows, con PowerShell: `$env:PORT=8080; node server.js`).
+**En Windows**
 
-## Instalar Node.js
+1. Entra a <https://nodejs.org> y pulsa el botón verde de descarga (el que dice **LTS**).
+2. Abre el archivo que se descargó (termina en `.msi`).
+3. Pulsa **Next** en todas las pantallas, sin cambiar nada, y al final **Install** y **Finish**. Si Windows pregunta si permites hacer cambios, responde **Sí**.
 
-Node.js es el programa que hace funcionar el juego. Es gratuito y se instala una sola vez.
+**En Mac**
 
-**Windows**
+1. Entra a <https://nodejs.org> y pulsa el botón verde de descarga (el que dice **LTS**).
+2. Abre el archivo que se descargó (termina en `.pkg`).
+3. Pulsa **Continuar** en todas las pantallas y al final **Instalar**. Te pedirá la contraseña de tu Mac.
 
-1. Entra a <https://nodejs.org> y pulsa el botón de descarga de la versión **LTS**. Se baja un archivo `.msi`.
-2. Ábrelo y pulsa **Next** en todos los pasos, dejando las opciones como vienen, hasta **Install** y **Finish**.
+### Paso 2. Descargar el juego
 
-**Mac**
+1. Haz clic aquí: **[descargar Trotamundos](https://github.com/elionaz/trotamundos/archive/refs/heads/main.zip)**. Se guarda un archivo llamado `trotamundos-main.zip` en tu carpeta de **Descargas**.
+2. Descomprímelo:
+   - **Windows**: clic derecho sobre el archivo → **Extraer todo…** → **Extraer**.
+   - **Mac**: doble clic sobre el archivo.
 
-1. Entra a <https://nodejs.org> y pulsa el botón de descarga de la versión **LTS**. Se baja un archivo `.pkg`.
-2. Ábrelo y pulsa **Continuar** hasta **Instalar**. Pedirá la contraseña de la computadora.
+Queda una carpeta llamada `trotamundos-main`. En Windows suele quedar una carpeta `trotamundos-main` dentro de otra igual: la buena es la de dentro, la que tiene un archivo llamado `server.js`.
 
-Quien use [Homebrew](https://brew.sh) puede hacerlo con `brew install node`.
+### Paso 3. Abrir una ventana de comandos en la carpeta del juego
 
-**Linux**
+Es una ventana donde se escriben órdenes con el teclado. Solo vas a escribir una.
 
-Con el gestor de paquetes de la distribución; por ejemplo, en Ubuntu o Debian: `sudo apt install nodejs`.
+- **Windows**: abre la carpeta `trotamundos-main`. Haz clic en la barra de arriba, donde aparece la ruta de la carpeta, borra lo que haya, escribe `powershell` y pulsa **Enter**. Se abre una ventana azul o negra.
+- **Mac**: pulsa `Cmd` + barra espaciadora, escribe `Terminal` y pulsa **Enter**. En la ventana que se abre escribe `cd` seguido de un espacio (sin pulsar Enter todavía), arrastra la carpeta `trotamundos-main` hasta esa ventana y ahora sí pulsa **Enter**.
 
-**Comprobar que quedó instalado**
+### Paso 4. Arrancar el juego
 
-Abre una terminal **nueva** (si ya tenías una abierta, ciérrala y vuelve a abrirla) y escribe:
+En esa ventana escribe esto y pulsa **Enter**:
 
 ```sh
-node -v
+node server.js
 ```
 
-Si responde con un número de versión, por ejemplo `v24.11.0`, ya está. Si dice que no reconoce o no encuentra `node`, cierra todas las terminales, abre una nueva y prueba otra vez; en Windows a veces hace falta reiniciar la computadora.
+Debe aparecer una línea que dice `Trotamundos en http://localhost:5173`. **Deja esa ventana abierta mientras juegas**: si la cierras, el juego se apaga.
 
-### Abrir una terminal en la carpeta del juego
+Si la computadora pregunta si permites que `node` acepte conexiones, responde **Permitir**.
 
-- **Windows**: abre la carpeta `trotamundos-main` en el Explorador de archivos, haz clic en la barra de direcciones de arriba, escribe `powershell` y pulsa Enter. Al descomprimir, Windows suele dejar una carpeta `trotamundos-main` dentro de otra con el mismo nombre: la buena es la de dentro, la que contiene `server.js`.
-- **Mac**: abre la app **Terminal** (búscala con Spotlight, `Cmd` + espacio), escribe `cd ` con un espacio al final, arrastra la carpeta `trotamundos-main` desde Finder a la ventana y pulsa Enter.
-- **Linux**: en el gestor de archivos, clic derecho dentro de la carpeta y **Abrir en una terminal**.
+### Paso 5. Jugar
 
-Ahí es donde se escribe `node server.js`.
+Abre tu navegador de siempre (Chrome, Edge, Safari…), escribe `localhost:5173` en la barra de direcciones de arriba y pulsa **Enter**.
+
+### Para terminar y para volver a jugar
+
+- **Terminar**: cierra la ventana de comandos.
+- **Otro día**: repite solo los pasos 3, 4 y 5. No hay que instalar ni descargar nada otra vez.
+
+### Si algo no funciona
+
+- **Dice que no reconoce o no encuentra `node`**: cierra la ventana de comandos, abre una nueva (paso 3) y prueba de nuevo. Si sigue igual, reinicia la computadora. Si aun así no funciona, repite el paso 1.
+- **Dice que no encuentra `server.js`**: la ventana de comandos no está en la carpeta correcta. Repite el paso 3 fijándote en que sea la carpeta que contiene el archivo `server.js`.
+- **El navegador dice que no puede abrir la página**: revisa que la ventana de comandos siga abierta y que muestre la línea `Trotamundos en http://localhost:5173`.
+
+### Notas para quien ya sabe
+
+- Con git: `git clone https://github.com/elionaz/trotamundos.git`.
+- Otras formas de instalar Node.js: `brew install node` en Mac con [Homebrew](https://brew.sh), o el gestor de paquetes en Linux (por ejemplo `sudo apt install nodejs`). `node -v` confirma que quedó instalado.
+- Otro puerto: `PORT=8080 node server.js` (en PowerShell: `$env:PORT=8080; node server.js`).
+- Al arrancar, el servidor imprime también la dirección para otros dispositivos de la red local. Se detiene con `Ctrl+C`.
 
 ## Duelo en red local
 
