@@ -46,8 +46,8 @@ const t = () => I18N[state.lang];
 const nameOf = (c) => c.name[state.lang];
 
 // Temas del quiz. Los elementos tienen la misma forma que los países (ver js/elements.js).
-const TOPICS = { flags: COUNTRIES, elements: ELEMENTS, literature: LITERATURE, states: STATES, cinema: CINEMA, sports: SPORTS };
-const TOPIC_ICONS = { flags: "🏳️", elements: "⚗️", literature: "📚", states: "🇲🇽", cinema: "🎬", sports: "🏅" };
+const TOPICS = { flags: COUNTRIES, elements: ELEMENTS, literature: LITERATURE, states: STATES, cinema: CINEMA, sports: SPORTS, music: MUSIC, musicmx: MUSICMX };
+const TOPIC_ICONS = { flags: "🏳️", elements: "⚗️", literature: "📚", states: "🇲🇽", cinema: "🎬", sports: "🏅", music: "🎸", musicmx: "🎺" };
 // "mix" no es un tema más: mezcla en una misma tanda los temas elegidos en state.mix.
 TOPIC_ICONS.mix = "🎲";
 state.mix = store.get("mix", Object.keys(TOPICS));

@@ -92,7 +92,7 @@ Con la copia instalada en tu computadora, el duelo solo llega a quien esté en t
 
 ## Cómo funciona
 
-Hay seis temas, que se eligen en la pantalla de inicio, y una **Mezcla de temas** que junta en la misma tanda preguntas de los temas que marques (con su propio récord por nivel). Los niveles, las pistas, los puntos y el duelo funcionan igual en todos.
+Hay ocho temas, que se eligen en la pantalla de inicio, y una **Mezcla de temas** que junta en la misma tanda preguntas de los temas que marques (con su propio récord por nivel). Los niveles, las pistas, los puntos y el duelo funcionan igual en todos.
 
 | Tema | Se muestra | Hay que decir | Pistas |
 | --- | --- | --- | --- |
@@ -102,8 +102,10 @@ Hay seis temas, que se eligen en la pantalla de inicio, y una **Mezcla de temas*
 | Estados de México (32, con 3 descripciones cada uno) | Una descripción del estado | El estado | Región, otro dato o la capital, primera letra |
 | Cine (98 directores, 283 películas) | El título de una película | Quien la dirigió (vale el apellido) | País de origen, otra película suya, primera letra |
 | Deportes (82 deportistas, 187 hazañas) | Una hazaña | El o la deportista (vale el apellido o el apodo) | País, deporte, primera letra |
+| Música internacional (101 artistas, 303 canciones) | El título de una canción | El artista o la banda | País, otra canción suya, primera letra |
+| Música mexicana (93 artistas, 284 canciones) | El título de una canción | El artista o la banda | Género, otra canción suya, primera letra |
 
-Las preguntas no se repiten hasta haber pasado por todas las del nivel: sale primero lo que menos se ha visto. En literatura, estados, cine y deportes, cuando una entrada vuelve a salir lo hace con otra obra, descripción, película o hazaña. Los estados, al ser solo 32, salen todos en los tres niveles.
+Las preguntas no se repiten hasta haber pasado por todas las del nivel: sale primero lo que menos se ha visto. En literatura, estados, cine, deportes y música, cuando una entrada vuelve a salir lo hace con otra obra, descripción, película, hazaña o canción. Los estados, al ser solo 32, salen todos en los tres niveles.
 
 - **Easy**: banderas muy conocidas, 4 opciones.
 - **Medium**: menos conocidas, las 4 opciones son del mismo continente.
@@ -116,7 +118,7 @@ Las preguntas no se repiten hasta haber pasado por todas las del nivel: sale pri
 
 ## Archivos
 
-- `js/elements.js`, `js/literature.js`, `js/states.js`, `js/cinema.js`, `js/sports.js` — los otros temas, una línea por entrada (el formato está explicado al principio de cada archivo).
+- `js/elements.js`, `js/literature.js`, `js/states.js`, `js/cinema.js`, `js/sports.js`, `js/music.js`, `js/musicmx.js` — los otros temas, una línea por entrada (el formato está explicado al principio de cada archivo).
 - `js/countries.js` — los 195 países: nombres, capitales, continente y nivel. Para mover un país de nivel se cambia su letra (`e`, `m`, `h`).
 - `js/i18n.js` — textos de la interfaz.
 - `js/app.js` — lógica del quiz.

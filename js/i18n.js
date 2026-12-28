@@ -4,7 +4,7 @@ const I18N = {
     kicker: "Maratón del saber · 5 preguntas por carrera",
     tagline: "Tandas de 5 preguntas. Cada acierto vale 100 puntos, 25 menos por pista usada.",
     topicLabel: "Tema",
-    topicNames: { flags: "Banderas", elements: "Tabla periódica", literature: "Literatura", states: "Estados de México", cinema: "Cine", sports: "Deportes", mix: "Mezcla de temas" },
+    topicNames: { flags: "Banderas", elements: "Tabla periódica", literature: "Literatura", states: "Estados de México", cinema: "Cine", sports: "Deportes", music: "Música internacional", musicmx: "Música mexicana", mix: "Mezcla de temas" },
     mix: {
       levelDesc: {
         easy: "Lo más conocido de cada tema. Eliges entre 4 opciones.",
@@ -16,6 +16,29 @@ const I18N = {
     mixHint: "Temas que entran en la mezcla:",
     mpSize: "Preguntas por partida",
     mpQuestions: (n) => `${n} preguntas`,
+    music: {
+      levelDesc: {
+        easy: "Canciones que todos han oído. Eliges de quién es entre 4 opciones.",
+        medium: "Menos obvias, y las 4 opciones son del mismo estilo.",
+        hard: "Para melómanos. Escribes el artista o la banda, con 3 oportunidades.",
+      },
+      countries: (n) => `${n} artistas`,
+      whichCountry: "¿De quién es esta canción?",
+      hintLabels: ["País", "Otra canción", "Empieza por"],
+      typePlaceholder: "Escribe el artista o la banda…",
+    },
+    musicmx: {
+      levelDesc: {
+        easy: "Las que se cantan en todas las fiestas. Eliges entre 4 opciones.",
+        medium: "Menos obvias, y las 4 opciones son del mismo género.",
+        hard: "Para conocedores. Escribes el artista o la banda, con 3 oportunidades.",
+      },
+      countries: (n) => `${n} artistas`,
+      whichCountry: "¿De quién es esta canción?",
+      hintLabels: ["Género", "Otra canción", "Empieza por"],
+      typePlaceholder: "Escribe el artista o la banda…",
+      continents: { rg: "Ranchera y mariachi", re: "Regional: norteño, banda y cumbia", pb: "Pop y balada", rk: "Rock y alternativo", bo: "Bolero y clásicos" },
+    },
     cinema: {
       levelDesc: {
         easy: "Películas muy famosas. Eliges quién la dirigió entre 4 opciones.",
@@ -189,7 +212,7 @@ const I18N = {
     kicker: "Knowledge marathon · 5 questions per race",
     tagline: "Rounds of 5 questions. Each correct answer is worth 100 points, minus 25 per hint used.",
     topicLabel: "Topic",
-    topicNames: { flags: "Flags", elements: "Periodic table", literature: "Literature", states: "States of Mexico", cinema: "Cinema", sports: "Sports", mix: "Mixed topics" },
+    topicNames: { flags: "Flags", elements: "Periodic table", literature: "Literature", states: "States of Mexico", cinema: "Cinema", sports: "Sports", music: "International music", musicmx: "Mexican music", mix: "Mixed topics" },
     mix: {
       levelDesc: {
         easy: "The best-known of each topic. Pick from 4 options.",
@@ -201,6 +224,29 @@ const I18N = {
     mixHint: "Topics in the mix:",
     mpSize: "Questions per game",
     mpQuestions: (n) => `${n} questions`,
+    music: {
+      levelDesc: {
+        easy: "Songs everyone has heard. Pick whose it is from 4 options.",
+        medium: "Less obvious, and all 4 options share the same style.",
+        hard: "For music lovers. Type the artist or band, with 3 chances.",
+      },
+      countries: (n) => `${n} artists`,
+      whichCountry: "Whose song is this?",
+      hintLabels: ["Country", "Another song", "Starts with"],
+      typePlaceholder: "Type the artist or band…",
+    },
+    musicmx: {
+      levelDesc: {
+        easy: "The ones sung at every party. Pick from 4 options.",
+        medium: "Less obvious, and all 4 options share the same genre.",
+        hard: "For connoisseurs. Type the artist or band, with 3 chances.",
+      },
+      countries: (n) => `${n} artists`,
+      whichCountry: "Whose song is this?",
+      hintLabels: ["Genre", "Another song", "Starts with"],
+      typePlaceholder: "Type the artist or band…",
+      continents: { rg: "Ranchera and mariachi", re: "Regional: norteño, banda and cumbia", pb: "Pop and ballads", rk: "Rock and alternative", bo: "Bolero and classics" },
+    },
     cinema: {
       levelDesc: {
         easy: "Very famous films. Pick who directed it from 4 options.",

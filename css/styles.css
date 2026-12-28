@@ -798,7 +798,7 @@ img.fx-p { width: 58px; border-radius: 3px; box-shadow: 0 2px 6px rgba(0, 0, 0, 
 .clue-card { display: grid; justify-items: center; gap: 10px; padding: 8px 6px; color: #1d2433; text-align: center; }
 .clue-icon { font-size: 2.6rem; line-height: 1; }
 .clue-text { font: 700 clamp(1.25rem, 5vw, 1.6rem) / 1.25 var(--font-display); text-wrap: balance; }
-.clue-card.literature .clue-text, .clue-card.cinema .clue-text { font-style: italic; font-size: clamp(1.5rem, 6.5vw, 2.1rem); }
+.clue-card.literature .clue-text, .clue-card.cinema .clue-text, .clue-card.music .clue-text, .clue-card.musicmx .clue-text { font-style: italic; font-size: clamp(1.5rem, 6.5vw, 2.1rem); }
 .review .thumb.icon-thumb { width: 64px; flex: none; font-size: 1.8rem; text-align: center; }
 .review .clue-line { font-style: italic; }
 @media (max-width: 480px) {

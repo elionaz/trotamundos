@@ -10,9 +10,11 @@ const { ELEMENTS } = require("./js/elements.js");
 const { LITERATURE } = require("./js/literature.js");
 const { CINEMA } = require("./js/cinema.js");
 const { SPORTS } = require("./js/sports.js");
+const { MUSIC } = require("./js/music.js");
+const { MUSICMX } = require("./js/musicmx.js");
 const { STATES } = require("./js/states.js");
 
-const TOPICS = { flags: COUNTRIES, elements: ELEMENTS, literature: LITERATURE, states: STATES, cinema: CINEMA, sports: SPORTS };
+const TOPICS = { flags: COUNTRIES, elements: ELEMENTS, literature: LITERATURE, states: STATES, cinema: CINEMA, sports: SPORTS, music: MUSIC, musicmx: MUSICMX };
 
 const PORT = Number(process.env.PORT) || 5173;
 const ROOT = __dirname;
@@ -45,7 +47,7 @@ const rooms = new Map();
 
 // Versión de la app: cambia cuando se edita cualquier archivo del cliente. Las pestañas abiertas
 // la comparan con la suya y se recargan solas si quedaron con una versión anterior.
-const CLIENT_FILES = ["index.html", "css/styles.css", "js/countries.js", "js/elements.js", "js/literature.js", "js/states.js", "js/cinema.js", "js/sports.js", "js/i18n.js", "js/multiplayer.js", "js/app.js"];
+const CLIENT_FILES = ["index.html", "css/styles.css", "js/countries.js", "js/elements.js", "js/literature.js", "js/states.js", "js/cinema.js", "js/sports.js", "js/music.js", "js/musicmx.js", "js/i18n.js", "js/multiplayer.js", "js/app.js"];
 function appVersion() {
   return String(Math.max(...CLIENT_FILES.map((f) => fs.statSync(path.join(ROOT, f)).mtimeMs)));
 }
