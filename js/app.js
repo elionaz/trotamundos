@@ -48,12 +48,27 @@ const nameOf = (c) => c.name[state.lang];
 // Temas del quiz. Los elementos tienen la misma forma que los países (ver js/elements.js).
 const TOPICS = { flags: COUNTRIES, elements: ELEMENTS, literature: LITERATURE, states: STATES };
 const TOPIC_ICONS = { flags: "🏳️", elements: "⚗️", literature: "📚", states: "🇲🇽" };
-if (!TOPICS[state.topic]) state.topic = "flags";
+// "mix" no es un tema más: mezcla en una misma tanda los temas elegidos en state.mix.
+TOPIC_ICONS.mix = "🎲";
+state.mix = store.get("mix", Object.keys(TOPICS));
+if (!Array.isArray(state.mix)) state.mix = [];
+state.mix = Object.keys(TOPICS).filter((x) => state.mix.includes(x));
+if (!state.mix.length) state.mix = Object.keys(TOPICS);
+if (!TOPICS[state.topic] && state.topic !== "mix") state.topic = "flags";
+// Temas de los que salen las preguntas con la selección actual.
+const topicsInPlay = () => (state.topic === "mix" ? state.mix : [state.topic]);
 // Cada entrada sabe de qué tema es: en un duelo con temas mezclados cada pregunta trae el suyo.
 for (const [topic, list] of Object.entries(TOPICS)) for (const item of list) item.topic = topic;
-const items = () => TOPICS[state.topic];
+const items = () => topicsInPlay().flatMap((topic) => TOPICS[topic]);
 // Texto que cambia según el tema: usa el de I18N[lang].elements si existe, si no el general.
-const tx = (key) => (state.topic !== "flags" && t()[state.topic][key]) || t()[key];
+// Durante una tanda manda el tema de la pregunta en pantalla, que puede ser distinto en cada una.
+function tx(key) {
+  const q = state.screen === "quiz" && state.round[state.index];
+  const topic = q ? q.country.topic : state.topic;
+  return (topic !== "flags" && t()[topic] && t()[topic][key]) || t()[key];
+}
+// Identifica una entrada entre tandas; en la mezcla dos temas pueden repetir código.
+const itemKey = (c) => (state.topic === "mix" ? `${c.topic}:${c.code}` : c.code);
 // Clave para guardar récords y últimas tandas por tema y nivel (las banderas conservan la suya).
 const scoreKey = (level) => (state.topic === "flags" ? level : `${state.topic}:${level}`);
 
@@ -80,6 +95,14 @@ const clueLine = (item) => item.clue && el("span", { class: "given clue-line", t
 function setTopic(topic) {
   state.topic = topic;
   store.set("topic", topic);
+  render();
+}
+
+function toggleMix(topic) {
+  const next = state.mix.includes(topic) ? state.mix.filter((x) => x !== topic) : [...state.mix, topic];
+  if (!next.length) return; // siempre queda al menos uno
+  state.mix = Object.keys(TOPICS).filter((x) => next.includes(x));
+  store.set("mix", state.mix);
   render();
 }
 
@@ -232,18 +255,27 @@ function el(tag, props = {}, children = []) {
 
 function buildOptions(country, level) {
   if (level === "hard") return null;
-  const pool = items().filter((c) =>
+  // Las opciones son siempre del mismo tema que la pregunta.
+  const pool = TOPICS[country.topic].filter((c) =>
     c.code !== country.code && (level === "easy" ? c.tier === "easy" : c.continent === country.continent)
   );
   return shuffle([country, ...shuffle(pool).slice(0, 3)]);
 }
 
 function startRound(level) {
-  const pool = items().filter((c) => c.tier === level);
   const last = store.get("last", {})[scoreKey(level)] || [];
-  const fresh = shuffle(pool.filter((c) => !last.includes(c.code)));
-  const repeats = shuffle(pool.filter((c) => last.includes(c.code)));
-  const picked = [...fresh, ...repeats].slice(0, ROUND_SIZE);
+  // Por tema: primero lo que no salió en la tanda anterior. Con varios temas se va tomando una
+  // pregunta de cada uno por turnos y al final se barajan.
+  const pools = shuffle(topicsInPlay()).map((topic) => {
+    const pool = TOPICS[topic].filter((c) => c.tier === level);
+    return [...shuffle(pool.filter((c) => !last.includes(itemKey(c)))), ...shuffle(pool.filter((c) => last.includes(itemKey(c))))];
+  });
+  let picked = [];
+  for (let i = 0; picked.length < ROUND_SIZE && i < ROUND_SIZE * pools.length; i++) {
+    const item = pools[i % pools.length].shift();
+    if (item) picked.push(item);
+  }
+  if (pools.length > 1) picked = shuffle(picked);
 
   clearFx();
   state.level = level;
@@ -263,7 +295,7 @@ function startRound(level) {
   state.timed = state.timer;
   state.round[0].startedAt = performance.now();
   state.screen = "quiz";
-  store.set("last", { ...store.get("last", {}), [scoreKey(level)]: picked.map((c) => c.code) });
+  store.set("last", { ...store.get("last", {}), [scoreKey(level)]: picked.map(itemKey) });
   render();
 }
 
@@ -337,13 +369,30 @@ function renderHome() {
     el(
       "div",
       { class: "topics", role: "group", "aria-label": s.topicLabel },
-      Object.keys(TOPICS).map((topic) =>
-        el("button", { class: "topic-tab", type: "button", "aria-pressed": String(state.topic === topic), onclick: () => setTopic(topic) }, [
+      [...Object.keys(TOPICS), "mix"].map((topic) =>
+        el("button", { class: `topic-tab${topic === "mix" ? " wide" : ""}`, type: "button", "aria-pressed": String(state.topic === topic), onclick: () => setTopic(topic) }, [
           el("span", { class: "topic-icon", "aria-hidden": "true", text: TOPIC_ICONS[topic] }),
           el("span", { text: s.topicNames[topic] }),
         ])
       )
     ),
+    state.topic === "mix" &&
+      el("div", { class: "mix-box" }, [
+        el("span", { class: "duel-hint", text: s.mixHint }),
+        el(
+          "div",
+          { class: "pills", role: "group", "aria-label": s.mixHint },
+          Object.keys(TOPICS).map((topic) =>
+            el("button", {
+              class: "pill topic-pill",
+              type: "button",
+              "aria-pressed": String(state.mix.includes(topic)),
+              text: `${TOPIC_ICONS[topic]} ${s.topicNames[topic]}`,
+              onclick: () => toggleMix(topic),
+            })
+          )
+        ),
+      ]),
     el("div", { class: "setting" }, [
       el("button", {
         class: "switch",
@@ -569,7 +618,7 @@ function renderResults() {
 // En opción múltiple la respuesta dada se muestra en el idioma actual.
 function reviewAnswer(r) {
   if (!r.givenCode) return r.tries.join(", ");
-  return nameOf(items().find((c) => c.code === r.givenCode));
+  return nameOf(TOPICS[r.country.topic].find((c) => c.code === r.givenCode));
 }
 
 function render() {

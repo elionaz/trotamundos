@@ -23,7 +23,7 @@ const TYPES = {
   ".svg": "image/svg+xml",
 };
 
-const ROUND_SIZE = 5;
+const ROUND_SIZES = [5, 10, 15]; // preguntas por partida que puede elegir quien crea la sala
 const MAX_PLAYERS = 6;
 const MIN_PLAYERS = 2;
 const QUESTION_MS = { easy: 30000, medium: 30000, hard: 60000 };
@@ -66,11 +66,12 @@ function cleanTopics(list) {
 // Las preguntas se reparten entre los temas de la sala lo más parejo posible y luego se barajan.
 // Las opciones salen siempre del mismo tema que la pregunta, con la misma regla que en
 // js/app.js: easy mezcla entradas fáciles, medium usa el mismo continente (o familia, región...).
-function buildRound(topics, level) {
+// Si entre los temas elegidos no hay suficientes entradas de ese nivel, la partida sale más corta.
+function buildRound(topics, level, size) {
   const order = shuffle(topics);
   const pools = Object.fromEntries(topics.map((t) => [t, shuffle(TOPICS[t].filter((c) => c.tier === level))]));
   const picks = [];
-  for (let i = 0; picks.length < ROUND_SIZE && i < ROUND_SIZE * order.length; i++) {
+  for (let i = 0; picks.length < size && i < size * order.length; i++) {
     const topic = order[i % order.length];
     const item = pools[topic].pop();
     if (item) picks.push({ topic, item });
@@ -141,6 +142,7 @@ function snapshot(room) {
     version: appVersion(),
     code: room.code,
     topics: room.topics,
+    size: room.size,
     level: room.level,
     game: room.game,
     phase: room.phase,
@@ -168,7 +170,7 @@ function schedule(room, ms, fn) {
 function startGame(room) {
   room.players = connected(room); // quien se fue no juega esta partida
   room.game++;
-  room.round = buildRound(room.topics, room.level);
+  room.round = buildRound(room.topics, room.level, room.size);
   room.index = 0;
   for (const p of room.players) p.answers = [];
   startQuestion(room);
@@ -186,7 +188,7 @@ function endQuestion(room) {
   }
   room.phase = "reveal";
   schedule(room, REVEAL_MS, () => {
-    if (room.index < ROUND_SIZE - 1) {
+    if (room.index < room.round.length - 1) {
       room.index++;
       startQuestion(room);
     } else {
@@ -253,7 +255,7 @@ async function handleApi(req, res, url) {
   if (req.method === "POST" && url.pathname === "/api/rooms") {
     const body = await readBody(req);
     if (!QUESTION_MS[body.level]) return send(res, 400, { error: "level" });
-    const room = { code: newCode(), topics: cleanTopics(body.topics), level: body.level, game: 0, phase: "lobby", index: 0, deadline: 0, round: null, players: [], nextId: 0 };
+    const room = { code: newCode(), topics: cleanTopics(body.topics), size: ROUND_SIZES.includes(body.size) ? body.size : ROUND_SIZES[0], level: body.level, game: 0, phase: "lobby", index: 0, deadline: 0, round: null, players: [], nextId: 0 };
     rooms.set(room.code, room);
     closeRoomIfEmpty(room); // se borra sola si nadie llega a conectarse
     return send(res, 200, addPlayer(room, body.name, body.streak));

@@ -74,8 +74,9 @@ Si te falta Node.js, la ventana te lo dice y abre sola la página para descargar
 En la pantalla de inicio: pon tu nombre, elige los temas y el nivel, y pulsa **Crear sala**. Las demás personas abren la dirección que aparece (o entran a la app y escriben el código de 4 letras). Cuando estén todas, quien creó la sala pulsa **Empezar partida**.
 
 - De 2 a 6 jugadores por sala. Una vez empezada la partida ya no entra nadie más.
-- Temas: uno, varios o todos. Si se eligen varios, las 5 preguntas salen mezcladas y repartidas entre ellos.
-- Las mismas 5 preguntas para todos, a la vez. 30 s por pregunta (60 s en Hard).
+- Temas: uno, varios o todos. Si se eligen varios, las preguntas salen mezcladas y repartidas entre ellos.
+- Preguntas por partida: 5, 10 o 15, a elegir al crear la sala. Si los temas elegidos no tienen tantas de ese nivel, la partida sale más corta.
+- Las mismas preguntas para todos, a la vez. 30 s por pregunta (60 s en Hard).
 - Puntos por rapidez: cada pregunta empieza valiendo 200 puntos y baja de forma continua con el cronómetro hasta 0; el valor se ve en vivo en el marcador. Cada pista usada le quita un 25 %.
 - Gana quien sume más puntos. Con más de dos jugadores se ve la tabla de posiciones durante la partida y un podio al final.
 - Racha: se cuentan tus victorias o derrotas seguidas en duelos. Ganar es quedar primero en solitario; empatar en el primer puesto la pone a cero. Se guarda en tu navegador, así que continúa aunque crees otra sala o se reinicie el servidor.
@@ -91,7 +92,7 @@ Con la copia instalada en tu computadora, el duelo solo llega a quien esté en t
 
 ## Cómo funciona
 
-Hay cuatro temas, que se eligen en la pantalla de inicio. Los niveles, las pistas, los puntos y el duelo funcionan igual en todos.
+Hay cuatro temas, que se eligen en la pantalla de inicio, y una **Mezcla de temas** que junta en la misma tanda preguntas de los temas que marques (con su propio récord por nivel). Los niveles, las pistas, los puntos y el duelo funcionan igual en todos.
 
 | Tema | Se muestra | Hay que decir | Pistas |
 | --- | --- | --- | --- |

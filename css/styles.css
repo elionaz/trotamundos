@@ -241,7 +241,7 @@ h3 {
 }
 .link { margin-left: auto; border: 0; background: none; color: var(--muted); text-decoration: underline; padding: 4px; }
 
-.progress { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 12px 0 18px; }
+.progress { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; margin: 12px 0 18px; }
 .dot { height: 7px; border-radius: 4px; background: var(--border); }
 .dot.now { background: var(--gold); }
 .dot.ok { background: var(--ok); }
@@ -883,3 +883,7 @@ img.fx-p { width: 58px; border-radius: 3px; box-shadow: 0 2px 6px rgba(0, 0, 0, 
 .topic-pill { --lvl: var(--primary); }
 .duel-hint { color: var(--muted); font-size: 0.88rem; }
 .duel-box input { min-width: 0; width: 100%; }
+
+/* Mezcla de temas en solitario */
+.topic-tab.wide { grid-column: 1 / -1; }
+.mix-box { display: grid; gap: 8px; margin: -8px 0 18px; }

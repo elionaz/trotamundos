@@ -1,4 +1,4 @@
-// Duelo en red, de 2 a 6 jugadores. El servidor (server.js) reparte las mismas 5 preguntas a
+// Duelo en red, de 2 a 6 jugadores. El servidor (server.js) reparte las mismas preguntas a
 // todos y envía el estado de la sala por Server-Sent Events; aquí se pinta ese estado. Con dos
 // jugadores se ve como un mano a mano; con más, aparecen la tabla de posiciones y el podio.
 // Usa state, store, el, t, render, COUNTRIES y nameOf de app.js (se carga antes que app.js,
@@ -9,6 +9,7 @@ const mp = {
   name: "",
   level: "easy",
   topics: null, // temas elegidos para la sala que voy a crear; null = el tema que tengo en pantalla
+  size: 5, // preguntas por partida de la sala que voy a crear
   joinCode: "",
   error: null,
   busy: false,
@@ -45,6 +46,7 @@ async function initMultiplayer() {
   mp.name = store.get("name", "");
   const savedTopics = store.get("mpTopics", null);
   if (Array.isArray(savedTopics)) mp.topics = savedTopics.filter((x) => TOPICS[x]);
+  if (MP_SIZES.includes(store.get("mpSize", 5))) mp.size = store.get("mpSize", 5);
   mp.joinCode = (new URLSearchParams(location.search).get("room") || "").toUpperCase().slice(0, 4);
 
   const info = await mpApi("/api/info");
@@ -83,7 +85,7 @@ async function mpEnter(path, body) {
 
 // Temas de la sala que se va a crear: los elegidos en las pastillas o, si no se han tocado,
 // el tema que está seleccionado arriba.
-const mpTopics = () => (mp.topics && mp.topics.length ? mp.topics : [state.topic]);
+const mpTopics = () => (mp.topics && mp.topics.length ? mp.topics : topicsInPlay());
 function mpToggleTopic(topic) {
   const now = mpTopics();
   const next = now.includes(topic) ? now.filter((x) => x !== topic) : [...now, topic];
@@ -103,7 +105,8 @@ function mpTopicsLabel(topics) {
   return topics.length === Object.keys(TOPICS).length ? s.allTopicsLong : topics.map((x) => s.topicNames[x]).join(" + ");
 }
 
-const mpCreate = () => mpEnter("/api/rooms", { level: mp.level, topics: mpTopics() });
+const MP_SIZES = [5, 10, 15];
+const mpCreate = () => mpEnter("/api/rooms", { level: mp.level, topics: mpTopics(), size: mp.size });
 const mpJoin = () => {
   if (mp.joinCode.length === 4) mpEnter(`/api/rooms/${mp.joinCode}/join`, {});
 };
@@ -129,7 +132,6 @@ function mpLeave(error) {
   Object.assign(mp, { room: null, token: null, slot: null, snap: null, game: -1, events: null, joinCode: "" });
   mp.error = typeof error === "string" ? error : null;
   state.mp = false;
-  state.topic = TOPICS[store.get("topic", "flags")] ? store.get("topic", "flags") : "flags"; // el duelo pudo cambiarlo
   state.screen = "home";
   render();
 }
@@ -183,7 +185,6 @@ function mpOnSnapshot(snap) {
 
   if (state.index !== snap.index || fresh) clearFx();
   state.index = snap.index;
-  state.topic = state.round[snap.index].country.topic; // cada pregunta puede ser de un tema distinto
   state.screen = snap.phase === "done" ? "mpresults" : "quiz";
   render();
   if (snap.phase === "done" && mp.celebrated !== snap.game) {
@@ -380,6 +381,24 @@ function renderMpHome() {
             onclick: mpAllTopics,
           }),
         ]),
+        el("span", { class: "duel-hint", text: s.mpSize }),
+        el(
+          "div",
+          { class: "pills", role: "group", "aria-label": s.mpSize },
+          MP_SIZES.map((n) =>
+            el("button", {
+              class: "pill topic-pill",
+              type: "button",
+              "aria-pressed": String(mp.size === n),
+              text: String(n),
+              onclick: () => {
+                mp.size = n;
+                store.set("mpSize", n);
+                render();
+              },
+            })
+          )
+        ),
         el("span", { class: "duel-hint", text: s.mpLevel }),
         el(
           "div",
@@ -433,7 +452,7 @@ function renderLobby() {
   if (amHost) note = present < 2 ? s.lobbyNeedMore : s.lobbyReady;
 
   return el("section", { class: "lobby" }, [
-    el("p", { class: "kicker", text: `${s.mpTitle} · ${mpTopicsLabel(snap.topics)} · ${s.levels[snap.level].name}` }),
+    el("p", { class: "kicker", text: `${s.mpTitle} · ${mpTopicsLabel(snap.topics)} · ${s.levels[snap.level].name} · ${s.mpQuestions(snap.size)}` }),
     el("h1", { class: "hero", text: s.lobbyTitle }),
     el("div", { class: "room-code", "aria-label": s.mpCode }, [...mp.room].map((ch) => el("span", { text: ch }))),
     el("p", { text: s.lobbyShare }),

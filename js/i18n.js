@@ -4,7 +4,18 @@ const I18N = {
     kicker: "Maratón del saber · 5 preguntas por carrera",
     tagline: "Tandas de 5 preguntas. Cada acierto vale 100 puntos, 25 menos por pista usada.",
     topicLabel: "Tema",
-    topicNames: { flags: "Banderas", elements: "Tabla periódica", literature: "Literatura", states: "Estados de México" },
+    topicNames: { flags: "Banderas", elements: "Tabla periódica", literature: "Literatura", states: "Estados de México", mix: "Mezcla de temas" },
+    mix: {
+      levelDesc: {
+        easy: "Lo más conocido de cada tema. Eliges entre 4 opciones.",
+        medium: "Menos conocido, y las 4 opciones se parecen entre sí.",
+        hard: "Lo más difícil de cada tema. Escribes la respuesta, con 3 oportunidades.",
+      },
+      countries: (n) => `${n} preguntas`,
+    },
+    mixHint: "Temas que entran en la mezcla:",
+    mpSize: "Preguntas por partida",
+    mpQuestions: (n) => `${n} preguntas`,
     literature: {
       levelDesc: {
         easy: "Obras muy famosas. Eliges al autor entre 4 opciones.",
@@ -90,7 +101,7 @@ const I18N = {
     noAnswer: "sin respuesta",
     again: "Otra tanda",
     mpTitle: "Duelo",
-    mpIntro: "Juega contra una o varias personas (hasta 6 por sala): las mismas 5 preguntas, a la vez. Cada una empieza valiendo 200 puntos y baja con el cronómetro hasta 0. Gana quien sume más puntos.",
+    mpIntro: "Juega contra una o varias personas (hasta 6 por sala): las mismas preguntas, a la vez. Cada una empieza valiendo 200 puntos y baja con el cronómetro hasta 0. Gana quien sume más puntos.",
     mpValueHelp: "Cada pregunta vale 200 puntos al empezar y baja con el cronómetro hasta 0. Cada pista le quita un 25 %.",
     mpWorth: "Vale ahora",
     mpEarned: "Sumaste",
@@ -152,7 +163,18 @@ const I18N = {
     kicker: "Knowledge marathon · 5 questions per race",
     tagline: "Rounds of 5 questions. Each correct answer is worth 100 points, minus 25 per hint used.",
     topicLabel: "Topic",
-    topicNames: { flags: "Flags", elements: "Periodic table", literature: "Literature", states: "States of Mexico" },
+    topicNames: { flags: "Flags", elements: "Periodic table", literature: "Literature", states: "States of Mexico", mix: "Mixed topics" },
+    mix: {
+      levelDesc: {
+        easy: "The best-known of each topic. Pick from 4 options.",
+        medium: "Less familiar, and the 4 options are similar to each other.",
+        hard: "The toughest of each topic. Type the answer, with 3 chances.",
+      },
+      countries: (n) => `${n} questions`,
+    },
+    mixHint: "Topics in the mix:",
+    mpSize: "Questions per game",
+    mpQuestions: (n) => `${n} questions`,
     literature: {
       levelDesc: {
         easy: "Very famous works. Pick the author from 4 options.",
@@ -238,7 +260,7 @@ const I18N = {
     noAnswer: "no answer",
     again: "Another round",
     mpTitle: "Duel",
-    mpIntro: "Play against one or more people (up to 6 per room): the same 5 questions, at the same time. Each one starts at 200 points and drops with the clock down to 0. Most points wins.",
+    mpIntro: "Play against one or more people (up to 6 per room): the same questions, at the same time. Each one starts at 200 points and drops with the clock down to 0. Most points wins.",
     mpValueHelp: "Each question is worth 200 points at the start and drops with the clock down to 0. Each hint takes 25% off.",
     mpWorth: "Worth now",
     mpEarned: "You scored",
