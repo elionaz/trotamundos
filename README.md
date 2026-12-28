@@ -2,9 +2,15 @@
 
 Quiz para estudiar banderas del mundo, la tabla periódica, literatura y los estados de México: tandas de 5 preguntas, tres niveles, pistas y duelo en red contra otra persona. Sin login, sin dependencias y sin build.
 
-## Cómo jugar, paso a paso
+## Jugar ahora
 
-No hace falta saber de computadoras. La primera vez toma unos 10 minutos; después, menos de uno.
+**<https://trotamundos.elionaz.com>**
+
+Abre ese enlace en el navegador y listo: no hay que instalar ni descargar nada. Sirve en computadora y en celular, y los duelos funcionan aunque las dos personas estén en lugares distintos: una crea la sala y le manda a la otra la dirección que aparece.
+
+## Instalarlo en tu computadora, paso a paso
+
+Solo hace falta si quieres jugar sin internet o tener tu propia copia. No hace falta saber de computadoras. La primera vez toma unos 10 minutos; después, menos de uno.
 
 ### Paso 1. Instalar Node.js (solo la primera vez)
 
@@ -76,22 +82,9 @@ En la pantalla de inicio: pon tu nombre, elige nivel y pulsa **Crear sala**. La 
 
 ## Duelo desde redes distintas
 
-El duelo necesita que las dos personas lleguen al mismo servidor. Si no están en la misma red, quien crea la sala abre un túnel y la otra persona solo abre un enlace, sin instalar nada:
+Lo más fácil es jugar en <https://trotamundos.elionaz.com>: ahí el duelo funciona desde cualquier lugar.
 
-1. Quien invita arranca el juego (`node server.js`) y, en otra terminal, un túnel con [ngrok](https://ngrok.com) (cuenta gratuita):
-
-   ```sh
-   ngrok http 5173
-   ```
-
-2. ngrok muestra una dirección `https://….ngrok-free.app`. Quien invita crea la sala y le manda a la otra persona esa dirección con el código al final: `https://….ngrok-free.app/?room=ABCD`.
-
-A tener en cuenta:
-
-- La dirección que muestra la sala de espera es la de la red local y no sirve desde fuera: hay que usar la de ngrok.
-- Mientras el túnel está abierto, cualquiera que tenga el enlace puede entrar (no hay login). Se cierra con `Ctrl+C`.
-- Los túneles rápidos de Cloudflare (`cloudflared`) no sirven: no admiten Server-Sent Events, que es lo que sincroniza el duelo.
-- Alternativa sin exponer nada a internet: que las dos personas instalen [Tailscale](https://tailscale.com); quedan como en la misma red y el duelo funciona igual que en local.
+Con la copia instalada en tu computadora, el duelo solo llega a quien esté en tu misma red. Para invitar a alguien de fuera hace falta un túnel como [ngrok](https://ngrok.com) (`ngrok http 5173`, y compartir la dirección `https://….ngrok-free.app` que muestra) o que las dos personas usen [Tailscale](https://tailscale.com). Los túneles rápidos de Cloudflare (`cloudflared`) no sirven: no admiten Server-Sent Events, que es lo que sincroniza el duelo.
 
 ## Cómo funciona
 
