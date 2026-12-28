@@ -374,6 +374,12 @@ const server = http.createServer((req, res) => {
       res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
       return res.end("No encontrado");
     }
+    // La página pide sus estilos y scripts con la versión en la dirección (styles.css?v=...). Así,
+    // aunque un intermediario (p. ej. Cloudflare) deje esos archivos en caché durante horas, cada
+    // versión nueva tiene una dirección nueva y nadie se queda viendo la anterior.
+    if (pathname === "/index.html") {
+      data = Buffer.from(data.toString("utf8").replace(/\b(href|src)="((?:css|js)\/[\w.-]+)"/g, `$1="$2?v=${appVersion()}"`));
+    }
     res.writeHead(200, {
       "Content-Type": TYPES[path.extname(pathname)],
       "Content-Length": data.length,
