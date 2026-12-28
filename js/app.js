@@ -291,6 +291,7 @@ function startRound(level) {
   store.set("seen", seen);
 
   clearFx();
+  clearTimeout(autoNext);
   state.level = level;
   state.round = picked.map((country) => ({
     country,
@@ -332,7 +333,19 @@ function answer(given) {
     setFx(q.correct ? "ok" : "ko");
   }
   if (state.mp && q.correct !== null) mpSendAnswer(q);
+  else if (q.correct !== null) scheduleNext(q.correct ? AUTO_NEXT_OK : AUTO_NEXT_KO);
   render();
+}
+
+// Jugando solo, la siguiente pregunta llega sola cuando termina la animación. Tras un fallo
+// espera más, para que dé tiempo a leer la respuesta buena. «Siguiente» (o Enter) la adelanta.
+const AUTO_NEXT_OK = 1700;
+const AUTO_NEXT_KO = 3500;
+let autoNext = 0;
+
+function scheduleNext(ms) {
+  clearTimeout(autoNext);
+  autoNext = setTimeout(next, ms);
 }
 
 function useHint() {
@@ -345,7 +358,8 @@ function useHint() {
 function next() {
   if (state.mp) return; // en un duelo el servidor marca el ritmo
   const q = state.round[state.index];
-  if (!q || q.correct === null) return;
+  if (state.screen !== "quiz" || !q || q.correct === null) return;
+  clearTimeout(autoNext);
   clearFx();
   if (state.index < state.round.length - 1) {
     state.index++;
@@ -364,6 +378,7 @@ function next() {
 }
 
 function goHome() {
+  clearTimeout(autoNext);
   if (mp.room) return mpLeave();
   state.screen = "home";
   render();
@@ -538,12 +553,18 @@ function renderQuiz() {
       })
     ),
     el("h2", { class: "prompt", text: tx("whichCountry") }),
-    el("div", { class: "flag-box" }, [
+    el("div", { class: "flag-box" + (answered && !q.correct ? " missed" : "") }, [
       el("div", { class: "postcard" }, [
         picture(q.country, "flag", tx("flagAlt")),
         answered && el("span", { class: `verdict ${q.correct ? "ok" : "ko"}`, "aria-hidden": "true", text: q.correct ? "✓" : "✗" }),
         fx && fx.kind === "ok" && el("span", { class: "fx-points", "aria-hidden": "true", text: `+${state.mp ? q.points : pointsFor(true, q.hints)}` }),
       ]),
+      answered &&
+        !q.correct &&
+        el("p", { class: "reveal", role: "status" }, [
+          el("span", { class: "reveal-label", text: q.timedOut ? s.timeUpShort : s.wrongShort }),
+          el("strong", { class: "reveal-name", text: nameOf(q.country) }),
+        ]),
     ]),
     hints,
     answerArea,
@@ -564,16 +585,14 @@ function renderQuiz() {
           text: s.retry(q.tries[q.tries.length - 1], MAX_TRIES - q.tries.length),
         }),
       answered &&
-        el("p", {
-          class: `feedback ${q.correct ? "ok" : "ko"}`,
-          role: "status",
-          text: q.correct ? `${s.correct} +${state.mp ? q.points : pointsFor(true, q.hints)}` : (q.timedOut ? s.timeUp : s.wrong)(nameOf(q.country)),
-        }),
+        q.correct &&
+        el("p", { class: "feedback ok", role: "status", text: `${s.correct} +${state.mp ? q.points : pointsFor(true, q.hints)}` }),
       answered && state.mp && renderMpWait(),
       answered &&
         !state.mp &&
         el("button", {
-          class: "btn primary",
+          class: "btn primary auto",
+          style: `--auto-ms: ${q.correct ? AUTO_NEXT_OK : AUTO_NEXT_KO}ms`,
           type: "button",
           id: "next-btn",
           text: isLast ? s.seeResults : s.next,
