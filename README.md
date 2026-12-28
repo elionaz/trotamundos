@@ -69,16 +69,19 @@ Si te falta Node.js, la ventana te lo dice y abre sola la página para descargar
 - Otro puerto: `PORT=8080 node server.js` (en PowerShell: `$env:PORT=8080; node server.js`).
 - Al arrancar, el servidor imprime también la dirección para otros dispositivos de la red local. Se detiene con `Ctrl+C`.
 
-## Duelo en red local
+## Duelo (de 2 a 6 personas)
 
-En la pantalla de inicio: pon tu nombre, elige nivel y pulsa **Crear sala**. La otra persona, conectada a la misma red, abre la dirección que aparece (o entra a la app y escribe el código de 4 letras) y la partida empieza sola.
+En la pantalla de inicio: pon tu nombre, elige los temas y el nivel, y pulsa **Crear sala**. Las demás personas abren la dirección que aparece (o entran a la app y escriben el código de 4 letras). Cuando estén todas, quien creó la sala pulsa **Empezar partida**.
 
-- Las mismas 5 banderas para los dos, a la vez. 30 s por pregunta (60 s en Hard).
-- Puntos por rapidez: cada bandera empieza valiendo 200 puntos y baja de forma continua con el cronómetro hasta 0; el valor se ve en vivo en el marcador. Cada pista usada le quita un 25 %.
-- Gana quien sume más puntos.
-- Racha: se cuentan tus victorias o derrotas seguidas en duelos (un empate la pone a cero). Se guarda en tu navegador, así que continúa aunque crees otra sala o se reinicie el servidor.
-- Al terminar se puede pedir revancha.
-- Si macOS pregunta si `node` puede aceptar conexiones entrantes, hay que permitirlo.
+- De 2 a 6 jugadores por sala. Una vez empezada la partida ya no entra nadie más.
+- Temas: uno, varios o todos. Si se eligen varios, las 5 preguntas salen mezcladas y repartidas entre ellos.
+- Las mismas 5 preguntas para todos, a la vez. 30 s por pregunta (60 s en Hard).
+- Puntos por rapidez: cada pregunta empieza valiendo 200 puntos y baja de forma continua con el cronómetro hasta 0; el valor se ve en vivo en el marcador. Cada pista usada le quita un 25 %.
+- Gana quien sume más puntos. Con más de dos jugadores se ve la tabla de posiciones durante la partida y un podio al final.
+- Racha: se cuentan tus victorias o derrotas seguidas en duelos. Ganar es quedar primero en solitario; empatar en el primer puesto la pone a cero. Se guarda en tu navegador, así que continúa aunque crees otra sala o se reinicie el servidor.
+- Al terminar se puede pedir revancha; juegan quienes sigan conectados.
+- Si alguien se desconecta a media partida, no se le espera: sus preguntas sin responder cuentan como falladas.
+- En la copia instalada en tu computadora, si macOS pregunta si `node` puede aceptar conexiones entrantes, hay que permitirlo.
 
 ## Duelo desde redes distintas
 

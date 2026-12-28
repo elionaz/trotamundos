@@ -1,4 +1,4 @@
-// Servidor local de Trotamundos: sirve la app y coordina los duelos en red local.
+// Servidor de Trotamundos: sirve la app y coordina los duelos (de 2 a 6 jugadores por sala).
 // Sin dependencias. Arrancar con: node server.js   (PORT=xxxx para cambiar el puerto)
 const http = require("http");
 const fs = require("fs");
@@ -24,7 +24,8 @@ const TYPES = {
 };
 
 const ROUND_SIZE = 5;
-const MAX_PLAYERS = 2;
+const MAX_PLAYERS = 6;
+const MIN_PLAYERS = 2;
 const QUESTION_MS = { easy: 30000, medium: 30000, hard: 60000 };
 const REVEAL_MS = 4000;
 const MAX_POINTS = 200;
@@ -56,19 +57,32 @@ function shuffle(list) {
   return a;
 }
 
-// Misma regla que en js/app.js: easy mezcla países fáciles, medium usa el mismo continente.
-function buildRound(topic, level) {
-  const items = TOPICS[topic];
-  return shuffle(items.filter((c) => c.tier === level))
-    .slice(0, ROUND_SIZE)
-    .map((country) => {
-      if (level === "hard") return { code: country.code, options: null };
-      const pool = items.filter(
-        (c) => c.code !== country.code && (level === "easy" ? c.tier === "easy" : c.continent === country.continent)
-      );
-      const options = shuffle([country, ...shuffle(pool).slice(0, 3)]).map((c) => c.code);
-      return { code: country.code, options };
-    });
+// Temas válidos de los que pide el cliente, sin repetir; si no llega ninguno, banderas.
+function cleanTopics(list) {
+  const topics = [...new Set(Array.isArray(list) ? list : [list])].filter((t) => Object.hasOwn(TOPICS, t));
+  return topics.length ? topics : ["flags"];
+}
+
+// Las preguntas se reparten entre los temas de la sala lo más parejo posible y luego se barajan.
+// Las opciones salen siempre del mismo tema que la pregunta, con la misma regla que en
+// js/app.js: easy mezcla entradas fáciles, medium usa el mismo continente (o familia, región...).
+function buildRound(topics, level) {
+  const order = shuffle(topics);
+  const pools = Object.fromEntries(topics.map((t) => [t, shuffle(TOPICS[t].filter((c) => c.tier === level))]));
+  const picks = [];
+  for (let i = 0; picks.length < ROUND_SIZE && i < ROUND_SIZE * order.length; i++) {
+    const topic = order[i % order.length];
+    const item = pools[topic].pop();
+    if (item) picks.push({ topic, item });
+  }
+  return shuffle(picks).map(({ topic, item }) => {
+    if (level === "hard") return { topic, code: item.code, options: null };
+    const pool = TOPICS[topic].filter(
+      (c) => c.code !== item.code && (level === "easy" ? c.tier === "easy" : c.continent === item.continent)
+    );
+    const options = shuffle([item, ...shuffle(pool).slice(0, 3)]).map((c) => c.code);
+    return { topic, code: item.code, options };
+  });
 }
 
 function newCode() {
@@ -94,20 +108,24 @@ function totalPoints(player) {
   return player.answers.reduce((sum, a) => sum + (a ? a.points : 0), 0);
 }
 
+// Gana quien queda primero en solitario; si hay empate en cabeza, los empatados ponen su
+// racha a cero. Todos los demás suman una derrota.
 function updateStreaks(room) {
-  const [a, b] = room.players;
-  const diff = totalPoints(a) - totalPoints(b);
-  if (diff === 0) {
-    a.streak = b.streak = 0;
-    return;
-  }
-  const [winner, loser] = diff > 0 ? [a, b] : [b, a];
-  winner.streak = Math.max(winner.streak, 0) + 1;
-  loser.streak = Math.min(loser.streak, 0) - 1;
+  const totals = room.players.map(totalPoints);
+  const top = Math.max(...totals);
+  const leaders = totals.filter((n) => n === top).length;
+  room.players.forEach((p, i) => {
+    if (totals[i] < top) p.streak = Math.min(p.streak, 0) - 1;
+    else if (leaders === 1) p.streak = Math.max(p.streak, 0) + 1;
+    else p.streak = 0;
+  });
 }
+
+const connected = (room) => room.players.filter((p) => p.stream);
 
 function addPlayer(room, name, streak) {
   const player = {
+    id: room.nextId++, // identifica al jugador en los estados que se envían (el token es secreto)
     token: crypto.randomBytes(12).toString("hex"),
     name: cleanName(name),
     streak: cleanStreak(streak),
@@ -115,14 +133,14 @@ function addPlayer(room, name, streak) {
     answers: [],
   };
   room.players.push(player);
-  return { code: room.code, player: player.token, slot: room.players.length - 1 };
+  return { code: room.code, player: player.token, slot: player.id };
 }
 
 function snapshot(room) {
   return {
     version: appVersion(),
     code: room.code,
-    topic: room.topic,
+    topics: room.topics,
     level: room.level,
     game: room.game,
     phase: room.phase,
@@ -130,7 +148,9 @@ function snapshot(room) {
     remainingMs: Math.max(0, room.deadline - Date.now()),
     totalMs: QUESTION_MS[room.level],
     round: room.round,
-    players: room.players.map((p) => ({ name: p.name, streak: p.streak, connected: !!p.stream, answers: p.answers })),
+    maxPlayers: MAX_PLAYERS,
+    host: (connected(room)[0] || {}).id, // quien puede empezar la partida: el primero que siga conectado
+    players: room.players.map((p) => ({ id: p.id, name: p.name, streak: p.streak, connected: !!p.stream, answers: p.answers })),
   };
 }
 
@@ -146,8 +166,9 @@ function schedule(room, ms, fn) {
 }
 
 function startGame(room) {
+  room.players = connected(room); // quien se fue no juega esta partida
   room.game++;
-  room.round = buildRound(room.topic, room.level);
+  room.round = buildRound(room.topics, room.level);
   room.index = 0;
   for (const p of room.players) p.answers = [];
   startQuestion(room);
@@ -232,7 +253,7 @@ async function handleApi(req, res, url) {
   if (req.method === "POST" && url.pathname === "/api/rooms") {
     const body = await readBody(req);
     if (!QUESTION_MS[body.level]) return send(res, 400, { error: "level" });
-    const room = { code: newCode(), topic: TOPICS[body.topic] ? body.topic : "flags", level: body.level, game: 0, phase: "lobby", index: 0, deadline: 0, round: null, players: [] };
+    const room = { code: newCode(), topics: cleanTopics(body.topics), level: body.level, game: 0, phase: "lobby", index: 0, deadline: 0, round: null, players: [], nextId: 0 };
     rooms.set(room.code, room);
     closeRoomIfEmpty(room); // se borra sola si nadie llega a conectarse
     return send(res, 200, addPlayer(room, body.name, body.streak));
@@ -244,17 +265,15 @@ async function handleApi(req, res, url) {
 
   if (req.method === "POST" && action === "join") {
     const body = await readBody(req);
+    if (room.phase !== "lobby") return send(res, 409, { error: "started" });
     if (room.players.length >= MAX_PLAYERS) return send(res, 409, { error: "full" });
-    const joined = addPlayer(room, body.name, body.streak);
-    send(res, 200, joined);
-    if (room.players.length === MAX_PLAYERS) startGame(room);
-    return;
+    return send(res, 200, addPlayer(room, body.name, body.streak)); // la partida la empieza el anfitrión
   }
 
   if (req.method === "GET" && (action === "events" || action === "check")) {
     const player = room.players.find((p) => p.token === url.searchParams.get("player"));
     if (!player) return send(res, 404, { error: "not_found" });
-    if (action === "check") return send(res, 200, { slot: room.players.indexOf(player) });
+    if (action === "check") return send(res, 200, { slot: player.id });
 
     res.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-store", Connection: "keep-alive" });
     if (player.stream) player.stream.end();
@@ -270,13 +289,31 @@ async function handleApi(req, res, url) {
     return broadcast(room);
   }
 
-  if (req.method === "POST" && (action === "answer" || action === "rematch")) {
+  if (req.method === "POST" && ["answer", "rematch", "start", "leave"].includes(action)) {
     const body = await readBody(req);
     const player = room.players.find((p) => p.token === body.player);
     if (!player) return send(res, 404, { error: "not_found" });
+    const enough = connected(room).length >= MIN_PLAYERS;
+
+    if (action === "start") {
+      if (room.phase === "lobby" && enough && connected(room)[0] === player) startGame(room);
+      return send(res, 200, {});
+    }
 
     if (action === "rematch") {
-      if (room.phase === "done" && room.players.every((p) => p.stream)) startGame(room);
+      if (room.phase === "done" && enough) startGame(room);
+      return send(res, 200, {});
+    }
+
+    if (action === "leave") {
+      // En la sala de espera se libera el sitio; en plena partida basta con que se corte su conexión.
+      if (room.phase === "lobby") {
+        room.players = room.players.filter((p) => p !== player);
+        if (player.stream) player.stream.end();
+        player.stream = null;
+        broadcast(room);
+        closeRoomIfEmpty(room);
+      }
       return send(res, 200, {});
     }
 
@@ -290,7 +327,7 @@ async function handleApi(req, res, url) {
         tries: Math.min(3, Math.max(0, Number(body.tries) || 0)),
         given: String(body.given || "").slice(0, 60),
       };
-      if (room.players.every((p) => p.answers[room.index])) endQuestion(room);
+      if (connected(room).every((p) => p.answers[room.index])) endQuestion(room); // no se espera a quien se fue
       else broadcast(room);
     }
     return send(res, 200, {});

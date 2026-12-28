@@ -1,5 +1,6 @@
-// Duelo en red local. El servidor (server.js) reparte las mismas 5 banderas a los dos
-// jugadores y envía el estado de la sala por Server-Sent Events; aquí se pinta ese estado.
+// Duelo en red, de 2 a 6 jugadores. El servidor (server.js) reparte las mismas 5 preguntas a
+// todos y envía el estado de la sala por Server-Sent Events; aquí se pinta ese estado. Con dos
+// jugadores se ve como un mano a mano; con más, aparecen la tabla de posiciones y el podio.
 // Usa state, store, el, t, render, COUNTRIES y nameOf de app.js (se carga antes que app.js,
 // pero solo los usa cuando ya existen).
 const mp = {
@@ -7,12 +8,13 @@ const mp = {
   urls: [],
   name: "",
   level: "easy",
+  topics: null, // temas elegidos para la sala que voy a crear; null = el tema que tengo en pantalla
   joinCode: "",
   error: null,
   busy: false,
   room: null, // código de la sala en la que estoy
   token: null,
-  slot: null,
+  slot: null, // mi id de jugador dentro de la sala
   snap: null, // último estado recibido
   game: -1,
   deadline: 0,
@@ -41,6 +43,8 @@ async function mpApi(path, body) {
 
 async function initMultiplayer() {
   mp.name = store.get("name", "");
+  const savedTopics = store.get("mpTopics", null);
+  if (Array.isArray(savedTopics)) mp.topics = savedTopics.filter((x) => TOPICS[x]);
   mp.joinCode = (new URLSearchParams(location.search).get("room") || "").toUpperCase().slice(0, 4);
 
   const info = await mpApi("/api/info");
@@ -73,11 +77,33 @@ async function mpEnter(path, body) {
   const res = await mpApi(path, { ...body, name: mp.name.trim() || s.mpDefaultName, streak: store.get("streak", 0) });
   mp.busy = false;
   if (res.ok) return mpConnect(res.data.code, res.data.player, res.data.slot);
-  mp.error = res.status === 404 ? "mpNotFound" : res.status === 409 ? "mpFull" : "mpError";
+  mp.error = res.status === 404 ? "mpNotFound" : res.status === 409 ? (res.data.error === "started" ? "mpStarted" : "mpFull") : "mpError";
   render();
 }
 
-const mpCreate = () => mpEnter("/api/rooms", { level: mp.level, topic: state.topic });
+// Temas de la sala que se va a crear: los elegidos en las pastillas o, si no se han tocado,
+// el tema que está seleccionado arriba.
+const mpTopics = () => (mp.topics && mp.topics.length ? mp.topics : [state.topic]);
+function mpToggleTopic(topic) {
+  const now = mpTopics();
+  const next = now.includes(topic) ? now.filter((x) => x !== topic) : [...now, topic];
+  if (!next.length) return; // siempre queda al menos uno
+  mp.topics = Object.keys(TOPICS).filter((x) => next.includes(x));
+  store.set("mpTopics", mp.topics);
+  render();
+}
+function mpAllTopics() {
+  mp.topics = Object.keys(TOPICS);
+  store.set("mpTopics", mp.topics);
+  render();
+}
+// "Banderas", "Banderas + Literatura" o "Todos los temas".
+function mpTopicsLabel(topics) {
+  const s = t();
+  return topics.length === Object.keys(TOPICS).length ? s.allTopicsLong : topics.map((x) => s.topicNames[x]).join(" + ");
+}
+
+const mpCreate = () => mpEnter("/api/rooms", { level: mp.level, topics: mpTopics() });
 const mpJoin = () => {
   if (mp.joinCode.length === 4) mpEnter(`/api/rooms/${mp.joinCode}/join`, {});
 };
@@ -96,12 +122,14 @@ function mpConnect(code, token, slot) {
 }
 
 function mpLeave(error) {
+  if (mp.room && mp.token) mpApi(`/api/rooms/${mp.room}/leave`, { player: mp.token }); // libera mi sitio en la sala de espera
   if (mp.events) mp.events.close();
   clearInterval(mp.ticker);
   sessionStorage.removeItem("flagstudy.room");
   Object.assign(mp, { room: null, token: null, slot: null, snap: null, game: -1, events: null, joinCode: "" });
   mp.error = typeof error === "string" ? error : null;
   state.mp = false;
+  state.topic = TOPICS[store.get("topic", "flags")] ? store.get("topic", "flags") : "flags"; // el duelo pudo cambiarlo
   state.screen = "home";
   render();
 }
@@ -113,7 +141,9 @@ function mpOnSnapshot(snap) {
     return location.reload();
   }
   mp.snap = snap;
-  store.set("streak", snap.players[mp.slot].streak); // la racha se conserva entre salas
+  const me = mpMe();
+  if (!me) return mpLeave("mpLost"); // la partida empezó sin mí (estaba desconectado)
+  store.set("streak", me.streak); // la racha se conserva entre salas
   mp.deadline = performance.now() + snap.remainingMs;
 
   if (snap.phase === "lobby") {
@@ -128,10 +158,9 @@ function mpOnSnapshot(snap) {
     state.timed = false; // el duelo ya tiene su propia cuenta atrás
     state.fx = null;
     state.level = snap.level;
-    state.topic = snap.topic; // el tema lo fija quien creó la sala
     state.round = snap.round.map((q) => ({
-      country: TOPICS[snap.topic].find((c) => c.code === q.code),
-      options: q.options && q.options.map((code) => TOPICS[snap.topic].find((c) => c.code === code)),
+      country: TOPICS[q.topic].find((c) => c.code === q.code),
+      options: q.options && q.options.map((code) => TOPICS[q.topic].find((c) => c.code === code)),
       hints: 0,
       tries: [],
       given: null,
@@ -140,7 +169,7 @@ function mpOnSnapshot(snap) {
   }
 
   // El servidor manda: si ya tiene mi respuesta (o se me acabó el tiempo), se refleja aquí.
-  snap.players[mp.slot].answers.forEach((a, i) => {
+  me.answers.forEach((a, i) => {
     const q = state.round[i];
     if (!a || !q) return;
     // Respuesta que no di yo (se acabó el tiempo): también se anima, salvo al volver a la sala.
@@ -154,6 +183,7 @@ function mpOnSnapshot(snap) {
 
   if (state.index !== snap.index || fresh) clearFx();
   state.index = snap.index;
+  state.topic = state.round[snap.index].country.topic; // cada pregunta puede ser de un tema distinto
   state.screen = snap.phase === "done" ? "mpresults" : "quiz";
   render();
   if (snap.phase === "done" && mp.celebrated !== snap.game) {
@@ -170,7 +200,8 @@ const MP_OUTCOME = {
 };
 
 function mpOutcome() {
-  const diff = mpScore(mp.snap.players[mp.slot]) - mpScore(mpRival());
+  // Gano si quedo primero en solitario; empato si comparto el primer puesto.
+  const diff = mpScore(mpMe()) - Math.max(...mpOthers().map((p) => mpScore(p)));
   return diff > 0 ? "win" : diff < 0 ? "lose" : "tie";
 }
 
@@ -265,7 +296,19 @@ function mpStreakText(streak) {
   return "";
 }
 
-const mpRival = () => mp.snap.players[1 - mp.slot];
+const mpMe = () => mp.snap.players.find((p) => p.id === mp.slot);
+const mpOthers = () => mp.snap.players.filter((p) => p.id !== mp.slot);
+const mpRival = () => mpOthers()[0]; // en un mano a mano, la otra persona
+const mpLabel = (p) => (p.id === mp.slot ? t().you : p.name);
+
+// Tabla de posiciones: de más a menos puntos; quienes empatan comparten puesto.
+// skipIndex: pregunta de los demás que aún no se cuenta (ver mpScore).
+function mpRanking(skipIndex = -1) {
+  const rows = mp.snap.players.map((p) => ({ p, points: mpScore(p, p.id === mp.slot ? -1 : skipIndex) }));
+  rows.sort((a, b) => b.points - a.points);
+  rows.forEach((r, i) => (r.place = i > 0 && r.points === rows[i - 1].points ? rows[i - 1].place : i + 1));
+  return rows;
+}
 // Valor de la bandera en juego: empieza en 200 y baja de forma continua hasta 0 con el
 // cronómetro; cada pista le quita un 25 %. El servidor usa la misma fórmula (questionValue en
 // server.js) y su resultado es el que cuenta.
@@ -317,7 +360,27 @@ function renderMpHome() {
     el("label", { class: "field" }, [el("span", { text: s.mpName }), nameInput]),
     el("div", { class: "duel-grid" }, [
       el("div", { class: "duel-box" }, [
-        el("span", { class: "field-label", text: `${s.mpNew} · ${s.topicNames[state.topic]}` }),
+        el("span", { class: "field-label", text: s.mpNew }),
+        el("span", { class: "duel-hint", text: s.mpTopics }),
+        el("div", { class: "pills", role: "group", "aria-label": s.mpTopics }, [
+          ...Object.keys(TOPICS).map((topic) =>
+            el("button", {
+              class: "pill topic-pill",
+              type: "button",
+              "aria-pressed": String(mpTopics().includes(topic)),
+              text: `${TOPIC_ICONS[topic]} ${s.topicNames[topic]}`,
+              onclick: () => mpToggleTopic(topic),
+            })
+          ),
+          el("button", {
+            class: "pill topic-pill",
+            type: "button",
+            "aria-pressed": String(mpTopics().length === Object.keys(TOPICS).length),
+            text: `🎲 ${s.allTopics}`,
+            onclick: mpAllTopics,
+          }),
+        ]),
+        el("span", { class: "duel-hint", text: s.mpLevel }),
         el(
           "div",
           { class: "pills", role: "group", "aria-label": s.mpNew },
@@ -358,34 +421,75 @@ function renderMpHome() {
 
 function renderLobby() {
   const s = t();
+  const snap = mp.snap;
   // En la computadora que arranca el juego se enseñan sus direcciones de red local; si la
   // página se abrió desde otra dirección (un hosting, un túnel), la que vale es esa.
   const atHome = /^(localhost|127\.|\[::1\])/.test(location.host);
   const urls = atHome && mp.urls.length ? mp.urls : [location.origin];
+  const present = snap.players.filter((p) => p.connected).length;
+  const host = snap.players.find((p) => p.id === snap.host);
+  const amHost = snap.host === mp.slot;
+  let note = s.lobbyWaitHost(host ? host.name : "…");
+  if (amHost) note = present < 2 ? s.lobbyNeedMore : s.lobbyReady;
+
   return el("section", { class: "lobby" }, [
-    el("p", { class: "kicker", text: `${s.mpTitle} · ${s.topicNames[mp.snap.topic]} · ${s.levels[mp.snap.level].name}` }),
-    el("h1", { class: "hero", text: s.lobbyWaiting }),
+    el("p", { class: "kicker", text: `${s.mpTitle} · ${mpTopicsLabel(snap.topics)} · ${s.levels[snap.level].name}` }),
+    el("h1", { class: "hero", text: s.lobbyTitle }),
     el("div", { class: "room-code", "aria-label": s.mpCode }, [...mp.room].map((ch) => el("span", { text: ch }))),
     el("p", { text: s.lobbyShare }),
     el("ul", { class: "share" }, urls.map((u) => el("li", {}, [el("code", { text: `${u}/?room=${mp.room}` })]))),
     el("p", { class: "duel-note", text: s.lobbyOrCode(mp.room) }),
-    el("div", { class: "actions" }, [el("button", { class: "btn", type: "button", text: s.cancel, onclick: mpLeave })]),
+    el("h3", { text: s.lobbyPlayers(snap.players.length, snap.maxPlayers) }),
+    el(
+      "ul",
+      { class: "roster" },
+      snap.players.map((p) =>
+        el("li", { class: p.connected ? "" : "gone" }, [
+          el("span", { class: "roster-name", text: p.name }),
+          p.id === mp.slot && el("span", { class: "roster-tag", text: s.you }),
+          p.id === snap.host && el("span", { class: "roster-tag host", text: s.lobbyHost }),
+          !p.connected && el("span", { class: "roster-tag", text: s.mpGoneShort }),
+        ])
+      )
+    ),
+    el("p", { class: "duel-note", role: "status", text: note }),
+    el("div", { class: "actions" }, [
+      amHost &&
+        el("button", {
+          class: "btn primary",
+          type: "button",
+          id: "start-btn",
+          text: s.lobbyStart,
+          disabled: present < 2,
+          onclick: () => mpApi(`/api/rooms/${mp.room}/start`, { player: mp.token }),
+        }),
+      el("button", { class: "btn", type: "button", text: s.cancel, onclick: mpLeave }),
+    ]),
   ]);
 }
 
-// Marcador y cuenta atrás, encima de la bandera.
+// Marcador y cuenta atrás, encima de la pregunta. A la derecha va el rival (o, si hay varios,
+// el mejor de los demás) y, con más de dos jugadores, debajo la tabla de posiciones.
 function renderMpBar() {
   const s = t();
   const snap = mp.snap;
-  const me = snap.players[mp.slot];
-  const rival = mpRival();
+  const me = mpMe();
+  const others = mpOthers();
+  const duo = others.length === 1;
   const hideCurrent = snap.phase === "question" ? snap.index : -1;
-  let status = "";
-  if (!rival.connected) status = s.mpGoneShort;
-  else if (snap.phase === "question") status = rival.answers[snap.index] ? s.mpAnswered(rival.name) : s.mpThinking(rival.name);
-
   const mine = mpScore(me);
-  const theirs = mpScore(rival, hideCurrent);
+  const best = others.map((p) => ({ p, points: mpScore(p, hideCurrent) })).sort((a, b) => b.points - a.points)[0];
+  const rival = best.p;
+  const theirs = best.points;
+
+  let status = "";
+  if (duo) {
+    if (!rival.connected) status = s.mpGoneShort;
+    else if (snap.phase === "question") status = rival.answers[snap.index] ? s.mpAnswered(rival.name) : s.mpThinking(rival.name);
+  } else if (snap.phase === "question") {
+    status = s.mpAnsweredCount(others.filter((p) => p.answers[snap.index]).length, others.length);
+  }
+
   const side = (cls, name, points, leading, note, streak) =>
     el("div", { class: `mp-side ${cls}${leading ? " lead" : ""}` }, [
       el("span", { class: "mp-name", text: name }),
@@ -394,7 +498,7 @@ function renderMpBar() {
       el("span", { class: "mp-status", text: note }),
     ]);
 
-  // Centro: cuánto vale la bandera ahora mismo. Al responder se congela en lo que gané.
+  // Centro: cuánto vale la pregunta ahora mismo. Al responder se congela en lo que gané.
   const q = state.round[snap.index];
   const live = snap.phase === "question" && q.correct === null;
   const left = live ? mpTimeLeft() : q.correct ? q.leftAtAnswer || 0 : 0;
@@ -408,7 +512,7 @@ function renderMpBar() {
     label = s.mpEarned;
   }
 
-  return el("div", { class: `mp-bar${live ? "" : " frozen"}`, id: "mp-bar" }, [
+  const bar = el("div", { class: `mp-bar${live ? "" : " frozen"}`, id: "mp-bar" }, [
     side("me", s.you, mine, mine > theirs, mine > theirs ? s.mpLeading : "", me.streak),
     el("div", { class: "mp-center", title: s.mpValueHelp }, [
       el("span", { class: "mp-label", text: label }),
@@ -420,72 +524,118 @@ function renderMpBar() {
       el("div", { class: "mp-fill", id: "mp-fill", style: `transform: scaleX(${left})` }),
     ]),
   ]);
+  if (duo) return bar;
+
+  return el("div", {}, [
+    bar,
+    el(
+      "ol",
+      { class: "mp-board" },
+      mpRanking(hideCurrent).map((r) =>
+        el("li", { class: `${r.p.id === mp.slot ? "me" : ""}${r.p.connected ? "" : " gone"}` }, [
+          el("span", { class: "mp-board-place", text: `${r.place}.` }),
+          el("span", { class: "mp-board-name", text: mpLabel(r.p) }),
+          el("strong", { text: String(r.points) }),
+          snap.phase === "question" && r.p.answers[snap.index] && el("span", { class: "mp-board-done", title: s.mpAnswered(r.p.name), text: "✓" }),
+        ])
+      )
+    ),
+  ]);
 }
 
-// Lo que se ve en vez del botón "Siguiente": esperar al rival o ver qué respondió.
+// Lo que se ve en vez del botón "Siguiente": esperar a los demás o ver cómo les fue.
 function renderMpWait() {
   const s = t();
   const snap = mp.snap;
-  const rival = mpRival();
-  const a = rival.answers[snap.index];
+  const others = mpOthers();
   let text;
-  if (snap.phase === "question" || !a) text = s.mpWaiting(rival.name);
-  else if (a.correct) text = s.mpRivalRight(rival.name);
-  else text = a.timeout ? s.mpRivalTimeout(rival.name) : s.mpRivalWrong(rival.name);
+  if (others.length === 1) {
+    const rival = others[0];
+    const a = rival.answers[snap.index];
+    if (snap.phase === "question" || !a) text = s.mpWaiting(rival.name);
+    else if (a.correct) text = s.mpRivalRight(rival.name);
+    else text = a.timeout ? s.mpRivalTimeout(rival.name) : s.mpRivalWrong(rival.name);
+  } else if (snap.phase === "question") {
+    text = s.mpWaitingCount(others.filter((p) => p.connected && !p.answers[snap.index]).length);
+  } else {
+    const right = snap.players.filter((p) => p.answers[snap.index] && p.answers[snap.index].correct).length;
+    text = s.mpRevealCount(right, snap.players.length);
+  }
   return el("p", { class: "mp-wait", role: "status", text });
 }
 
 function renderMpResults() {
   const s = t();
   const snap = mp.snap;
-  const me = snap.players[mp.slot];
-  const rival = mpRival();
-  const mine = mpScore(me);
-  const theirs = mpScore(rival);
+  const me = mpMe();
+  const others = mpOthers();
+  const duo = others.length === 1;
+  const ranking = mpRanking();
+  const myRow = ranking.find((r) => r.p.id === mp.slot);
+  const mine = myRow.points;
   const outcome = mpOutcome();
-  const mark = (a) => el("span", { class: `mark ${a.correct ? "ok" : "ko"}`, text: a.correct ? `+${a.points}` : "✗" });
+  const columns = [me, ...others];
+  const gone = others.filter((p) => !p.connected);
+  const mark = (a) =>
+    a ? el("span", { class: `mark ${a.correct ? "ok" : "ko"}`, text: a.correct ? `+${a.points}` : "✗" }) : el("span", { class: "mark", text: "–" });
+
+  // Mano a mano: marcador y datos de los dos. Con más jugadores: podio con todos.
+  const summary = duo
+    ? [
+        el("p", { class: "result-msg", text: `${s.you} ${s.points(mine)} · ${others[0].name} ${s.points(mpScore(others[0]))}` }),
+        el("p", { class: "result-meta" }, columns.map((p) => el("span", { text: `${mpLabel(p)}: ${s.hintsUsed(mpHints(p))}` }))),
+        el("p", { class: "streaks" }, columns.map((p) => el("span", { text: `${mpLabel(p)}: ${mpStreakText(p.streak) || s.streakNone}` }))),
+      ]
+    : [
+        el(
+          "ol",
+          { class: "podium" },
+          ranking.map((r) =>
+            el("li", { class: r.p.id === mp.slot ? "me" : "" }, [
+              el("span", { class: "podium-place", text: ["🥇", "🥈", "🥉"][r.place - 1] || `${r.place}.` }),
+              el("div", {}, [
+                el("strong", { text: mpLabel(r.p) }),
+                el("span", { class: "given", text: [s.hintsUsed(mpHints(r.p)), mpStreakText(r.p.streak)].filter(Boolean).join(" · ") }),
+              ]),
+              el("span", { class: "podium-points", text: s.points(r.points) }),
+            ])
+          )
+        ),
+      ];
 
   return el("section", { class: "results" }, [
     el("div", { class: `stamp ${outcome === "lose" ? "fail" : "pass"}` }, [
       el("span", { class: "stamp-top", text: s.levels[snap.level].name }),
-      el("h2", { class: "score outcome", text: s[outcome] }),
-      el("span", { class: "stamp-bottom", text: `${mine} – ${theirs}` }),
+      el("h2", { class: "score outcome", text: duo || outcome !== "lose" ? s[outcome] : s.place(myRow.place) }),
+      el("span", { class: "stamp-bottom", text: duo ? `${mine} – ${mpScore(others[0])}` : s.points(mine) }),
     ]),
     el("p", { class: `outcome-line ${outcome}`, text: `${MP_OUTCOME[outcome].text} ${MP_OUTCOME[outcome].emoji}` }),
-    el("p", { class: "result-msg", text: `${s.you} ${s.points(mine)} · ${rival.name} ${s.points(theirs)}` }),
-    el("p", { class: "result-meta" }, [
-      el("span", { text: `${s.you}: ${s.hintsUsed(mpHints(me))}` }),
-      el("span", { text: `${rival.name}: ${s.hintsUsed(mpHints(rival))}` }),
-    ]),
-    el("p", { class: "streaks" }, [
-      el("span", { text: `${s.you}: ${mpStreakText(me.streak) || s.streakNone}` }),
-      el("span", { text: `${rival.name}: ${mpStreakText(rival.streak) || s.streakNone}` }),
-    ]),
+    ...summary,
     el("p", { class: "duel-note", text: s.mpValueHelp }),
     el("h3", { text: s.review }),
-    el("ul", { class: "review versus" }, [
-      el("li", { class: "versus-head", "aria-hidden": "true" }, [
-        el("span", { class: "grow" }),
-        el("span", { class: "who", text: s.you }),
-        el("span", { class: "who", text: rival.name }),
+    el("div", { class: "versus-scroll" }, [
+      el("ul", { class: `review versus${duo ? "" : " many"}` }, [
+        el("li", { class: "versus-head", "aria-hidden": "true" }, [
+          el("span", { class: "grow" }),
+          ...columns.map((p) => el("span", { class: "who", text: mpLabel(p) })),
+        ]),
+        ...state.round.map((r, i) =>
+          el("li", {}, [
+            picture(r.country, "thumb"),
+            el("div", {}, [el("strong", { text: nameOf(r.country) }), clueLine(r.country)]),
+            ...columns.map((p) => el("span", { class: "who" }, [mark(p.answers[i])])),
+          ])
+        ),
       ]),
-      ...state.round.map((r, i) =>
-        el("li", {}, [
-          picture(r.country, "thumb"),
-          el("div", {}, [el("strong", { text: nameOf(r.country) }), clueLine(r.country)]),
-          el("span", { class: "who" }, [mark(me.answers[i])]),
-          el("span", { class: "who" }, [mark(rival.answers[i])]),
-        ])
-      ),
     ]),
-    !rival.connected && el("p", { class: "feedback ko", text: s.mpGone(rival.name) }),
+    ...gone.map((p) => el("p", { class: "feedback ko", text: s.mpGone(p.name) })),
     el("div", { class: "actions" }, [
       el("button", {
         class: "btn primary",
         type: "button",
         id: "again-btn",
         text: s.rematch,
-        disabled: !rival.connected,
+        disabled: gone.length === others.length,
         onclick: () => mpApi(`/api/rooms/${mp.room}/rematch`, { player: mp.token }),
       }),
       el("button", { class: "btn", type: "button", text: s.quit, onclick: mpLeave }),

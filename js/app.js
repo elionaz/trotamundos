@@ -49,6 +49,8 @@ const nameOf = (c) => c.name[state.lang];
 const TOPICS = { flags: COUNTRIES, elements: ELEMENTS, literature: LITERATURE, states: STATES };
 const TOPIC_ICONS = { flags: "🏳️", elements: "⚗️", literature: "📚", states: "🇲🇽" };
 if (!TOPICS[state.topic]) state.topic = "flags";
+// Cada entrada sabe de qué tema es: en un duelo con temas mezclados cada pregunta trae el suyo.
+for (const [topic, list] of Object.entries(TOPICS)) for (const item of list) item.topic = topic;
 const items = () => TOPICS[state.topic];
 // Texto que cambia según el tema: usa el de I18N[lang].elements si existe, si no el general.
 const tx = (key) => (state.topic !== "flags" && t()[state.topic][key]) || t()[key];
@@ -57,15 +59,15 @@ const scoreKey = (level) => (state.topic === "flags" ? level : `${state.topic}:$
 
 // Lo que se adivina: la imagen de la bandera o la casilla con el símbolo del elemento.
 function picture(item, cls, alt = "") {
-  if (state.topic === "elements") {
+  if (item.topic === "elements") {
     return el("span", { class: `${cls} tile`, text: item.symbol, role: alt ? "img" : null, "aria-label": alt || null });
   }
   if (item.clue) {
     // Temas de texto (literatura, estados): tarjeta con el enunciado en la postal;
     // en el repaso y en los efectos basta el icono del tema.
-    if (cls !== "flag") return el("span", { class: `${cls} icon-thumb`, text: TOPIC_ICONS[state.topic] });
-    return el("span", { class: `clue-card ${state.topic}` }, [
-      el("span", { class: "clue-icon", "aria-hidden": "true", text: TOPIC_ICONS[state.topic] }),
+    if (cls !== "flag") return el("span", { class: `${cls} icon-thumb`, text: TOPIC_ICONS[item.topic] });
+    return el("span", { class: `clue-card ${item.topic}` }, [
+      el("span", { class: "clue-icon", "aria-hidden": "true", text: TOPIC_ICONS[item.topic] }),
       el("span", { class: "clue-text", text: item.clue[state.lang] }),
     ]);
   }
