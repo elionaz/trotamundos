@@ -1,53 +1,54 @@
-/* Tema "maratón del saber": carrera con colores de fiesta mexicana. Papel picado bajo la
-   cabecera, niveles como dorsales (5K, 21K, 42K), tarjetas de pregunta y medalla en la meta. */
+/* Tema "maratón del saber": una carrera, en sobrio pero con juego. Fondo claro, tinta oscura y
+   un solo color de acento; franja de meta a cuadros bajo la cabecera, niveles como dorsales
+   (5K, 21K, 42K), tarjetas de pregunta un poco torcidas y medalla al llegar. */
 :root {
   color-scheme: light dark;
-  --bg: #fbf1e1;
-  --dot: #f0dfc6;
-  --surface: #fffdf8;
-  --text: #2b1035;
-  --muted: #6b5766;
-  --border: #e2cfb8;
-  --navy: #2b1035;
-  --on-navy: #fff4e2;
-  --gold: #ffb81c;
-  --primary: #c40069;
+  --bg: #f3f4f7;
+  --dot: #e2e5ec;
+  --surface: #ffffff;
+  --text: #1d2433;
+  --muted: #5a6373;
+  --border: #d6dae3;
+  --navy: #1d2433;
+  --on-navy: #ffffff;
+  --gold: #ffc233;
+  --primary: #2f5bea;
   --on-primary: #ffffff;
   --on-lvl: #ffffff;
   --ok: #1f7a4d;
   --ok-bg: #dff1e3;
   --ko: #bf2f3f;
   --ko-bg: #f9e1dd;
-  --easy: #00807a;
-  --medium: #b55a00;
-  --hard: #c40069;
+  --easy: #0d8559;
+  --medium: #b06000;
+  --hard: #d0374c;
   --postcard: #ffffff;
-  --shadow: rgba(70, 20, 50, 0.2);
+  --shadow: rgba(20, 30, 60, 0.18);
   --radius: 14px;
-  --font-display: Rockwell, "Rockwell Nova", "Roboto Slab", "American Typewriter", Georgia, serif;
-  --font-stamp: "American Typewriter", "Courier New", ui-monospace, monospace;
+  --font-display: ui-rounded, "SF Pro Rounded", "Nunito", "Varela Round", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  --font-stamp: ui-rounded, "SF Pro Rounded", "Nunito", "Varela Round", "Avenir Next", "Segoe UI", system-ui, sans-serif;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #1b0f23;
-    --dot: #291833;
-    --surface: #2b1a37;
-    --text: #fbeede;
-    --muted: #c5b3c6;
-    --border: #4d355b;
-    --navy: #120916;
-    --primary: #ff6fb5;
-    --on-primary: #2b0a1c;
-    --on-lvl: #1b0f23;
+    --bg: #12151c;
+    --dot: #1b202a;
+    --surface: #1c212b;
+    --text: #eef1f6;
+    --muted: #a4adbe;
+    --border: #323a4a;
+    --navy: #0b0d12;
+    --primary: #86a6ff;
+    --on-primary: #0c1430;
+    --on-lvl: #12151c;
     --ok: #6fd49a;
     --ok-bg: #143326;
     --ko: #ff8f98;
     --ko-bg: #3b1a20;
-    --easy: #4fd1c5;
-    --medium: #ffb347;
-    --hard: #ff7ab8;
-    --postcard: #fff4e2;
+    --easy: #4fd6a4;
+    --medium: #ffc266;
+    --hard: #ff8794;
+    --postcard: #f7f8fa;
     --shadow: rgba(0, 0, 0, 0.5);
   }
 }
@@ -70,26 +71,17 @@ button { cursor: pointer; }
 button:disabled { cursor: default; }
 :focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 
-/* Cabecera, con una tira de papel picado colgando debajo */
+/* Cabecera, con una franja de meta a cuadros debajo */
 .top {
-  position: relative;
   background: var(--navy);
   color: var(--on-navy);
 }
 .top::after {
   content: "";
-  position: absolute;
-  top: 100%;
-  left: 0;
-  right: 0;
-  height: 20px;
-  background: repeating-linear-gradient(
-    90deg,
-    #e4007c 0 44px, #ffb81c 44px 88px, #00a6a6 88px 132px, #7b3fa0 132px 176px, #2fa84f 176px 220px, #f26a1b 220px 264px
-  );
-  -webkit-mask: radial-gradient(circle at 50% 0, #000 20px, transparent 21px) 0 0 / 44px 100% repeat-x;
-  mask: radial-gradient(circle at 50% 0, #000 20px, transparent 21px) 0 0 / 44px 100% repeat-x;
-  pointer-events: none;
+  display: block;
+  height: 10px;
+  background: conic-gradient(#ffffff 25%, #1d2433 0 50%, #ffffff 0 75%, #1d2433 0) 0 0 / 10px 10px;
+  opacity: 0.9;
 }
 .top-inner {
   display: flex;
@@ -133,9 +125,9 @@ button:disabled { cursor: default; }
   font-weight: 700;
   color: var(--on-navy);
 }
-.lang button[aria-pressed="true"] { background: var(--gold); color: #2b1035; }
+.lang button[aria-pressed="true"] { background: var(--gold); color: #1d2433; }
 
-main { max-width: 720px; margin: 0 auto; padding: 42px 20px 56px; }
+main { max-width: 720px; margin: 0 auto; padding: 26px 20px 56px; }
 
 h2 { font-size: 1.2rem; margin: 0 0 12px; }
 h3 {
@@ -155,7 +147,7 @@ h3 {
   letter-spacing: 0.14em;
   text-transform: uppercase;
 }
-.kicker { margin: 8px 0 6px; color: var(--hard); }
+.kicker { margin: 8px 0 6px; color: var(--primary); }
 .hero {
   margin: 0;
   font-family: var(--font-display);
@@ -387,7 +379,7 @@ h3 {
   width: 84px;
   height: 46px;
   transform: translateX(-50%);
-  background: linear-gradient(90deg, #e4007c 0 34%, #ffb81c 34% 66%, #00a6a6 66%);
+  background: linear-gradient(90deg, #2f5bea 0 34%, #ffffff 34% 66%, #2f5bea 66%);
   clip-path: polygon(0 0, 100% 0, 76% 100%, 24% 100%);
 }
 .stamp.pass { --metal: radial-gradient(circle at 34% 28%, #fff0b8, #ffcb3d 55%, #eda900); --rim: #c48700; --engraving: #4a2c00; }
@@ -572,7 +564,7 @@ h3 {
   border: 2px dashed var(--gold);
   border-radius: var(--radius);
 }
-.duel h3 { margin-top: 18px; color: var(--hard); }
+.duel h3 { margin-top: 18px; color: var(--primary); }
 .duel-note { color: var(--muted); margin: 0 0 14px; }
 .field { display: grid; gap: 4px; max-width: 280px; margin-bottom: 14px; }
 .field span, .field-label {
@@ -788,7 +780,7 @@ img.fx-p { width: 58px; border-radius: 3px; box-shadow: 0 2px 6px rgba(0, 0, 0, 
   place-items: center;
   width: 1.9em;
   height: 1.9em;
-  background: linear-gradient(160deg, #00857f, #2b1035);
+  background: linear-gradient(160deg, #2f5bea, #1d2433);
   color: #fffaf0;
   border: 0.06em solid #edae49;
   border-radius: 0.16em;
@@ -800,7 +792,7 @@ img.fx-p { width: 58px; border-radius: 3px; box-shadow: 0 2px 6px rgba(0, 0, 0, 
 
 /* Temas de texto (literatura, estados de México): el enunciado va escrito en la postal */
 .postcard:has(.clue-card) { height: auto; min-height: 250px; }
-.clue-card { display: grid; justify-items: center; gap: 10px; padding: 8px 6px; color: #2b1035; text-align: center; }
+.clue-card { display: grid; justify-items: center; gap: 10px; padding: 8px 6px; color: #1d2433; text-align: center; }
 .clue-icon { font-size: 2.6rem; line-height: 1; }
 .clue-text { font: 700 clamp(1.25rem, 5vw, 1.6rem) / 1.25 var(--font-display); text-wrap: balance; }
 .clue-card.literature .clue-text { font-style: italic; font-size: clamp(1.5rem, 6.5vw, 2.1rem); }
