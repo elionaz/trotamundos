@@ -112,7 +112,7 @@ Las preguntas no se repiten hasta haber pasado por todas las del nivel: sale pri
 - **Hard**: las más difíciles, hay que escribir el nombre, con 3 oportunidades por pregunta (no importan acentos ni mayúsculas, vale en español o en inglés).
 - **Pista**: hasta 3 por pregunta — continente, capital y primera letra.
 - **Puntos**: acertar sin pistas vale 100; con 1 pista 75, con 2 pistas 50 y con 3 pistas 25. Fallar vale 0. Máximo 500 por tanda.
-- **Cronómetro**: el interruptor de la pantalla de inicio mide cuánto tardas en responder cada tanda (se detiene entre pregunta y pregunta) y muestra el tiempo en los resultados. No cambia los puntos y no se usa en los duelos, que ya tienen cuenta atrás.
+- **Cronómetro**: con el interruptor de la pantalla de inicio, jugar solo puntúa como un duelo: cada pregunta empieza valiendo 200 puntos y baja de forma continua hasta 0 (30 s en Easy y Medium, 60 s en Hard); cada pista le quita un 25 % y, si se acaba el tiempo, cuenta como fallo. La mejor puntuación con cronómetro se guarda aparte de la normal.
 - Teclado: `1`–`4` para elegir, `H` para pista, `Enter` para continuar.
 - Interfaz en español o inglés (botón arriba a la derecha). El idioma, el cronómetro y la mejor puntuación (en puntos) por nivel se guardan en el navegador.
 

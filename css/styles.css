@@ -226,14 +226,6 @@ h3 {
 /* Quiz */
 .quiz-head { display: flex; align-items: center; gap: 12px; }
 .counter { color: var(--muted); font-family: var(--font-stamp); font-size: 0.9rem; }
-.stopwatch {
-  padding: 1px 8px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: var(--surface);
-  font: 700 0.9rem var(--font-stamp);
-  font-variant-numeric: tabular-nums;
-}
 .link { margin-left: auto; border: 0; background: none; color: var(--muted); text-decoration: underline; padding: 4px; }
 
 .progress { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; margin: 12px 0 18px; }

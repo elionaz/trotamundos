@@ -39,7 +39,15 @@ const state = {
 
 // Puntos por pregunta: 100 si se acierta sin pistas, 75 con una, 50 con dos y 25 con tres.
 const pointsFor = (correct, hints) => (correct ? 100 - 25 * hints : 0);
-const roundPoints = () => state.round.reduce((sum, r) => sum + pointsFor(r.correct, r.hints), 0);
+const roundPoints = () => state.round.reduce((sum, r) => sum + (r.points || 0), 0);
+
+// Con el cronómetro, jugar solo puntúa como un duelo: la pregunta vale 200 al empezar y baja de
+// forma continua hasta 0 cuando se acaba el tiempo; cada pista le quita un 25 %. Mismos tiempos
+// y fórmula que en server.js (QUESTION_MS, questionValue).
+const SOLO_MS = { easy: 30000, medium: 30000, hard: 60000 };
+const SOLO_MAX_POINTS = 200;
+const soloLeft = (q) => Math.min(1, Math.max(0, 1 - (performance.now() - q.startedAt) / SOLO_MS[state.level]));
+const soloValue = (q) => Math.round(SOLO_MAX_POINTS * soloLeft(q) * (1 - 0.25 * q.hints));
 
 const app = document.getElementById("app");
 const t = () => I18N[state.lang];
@@ -78,7 +86,8 @@ function variantOf(item, v = 0) {
   return { ...item, v: v % n, clue: item.clues[v % n], capital: item.capital || item.clues[(v + 1) % n] };
 }
 // Clave para guardar récords y últimas tandas por tema y nivel (las banderas conservan la suya).
-const scoreKey = (level) => (state.topic === "flags" ? level : `${state.topic}:${level}`);
+// Las marcas con cronómetro van aparte: ahí una pregunta vale hasta 200 y sin él, 100.
+const scoreKey = (level, timed = state.timer) => (state.topic === "flags" ? level : `${state.topic}:${level}`) + (timed ? ":timed" : "");
 
 // Lo que se adivina: la imagen de la bandera o la casilla con el símbolo del elemento.
 function picture(item, cls, alt = "") {
@@ -224,6 +233,60 @@ function playFx(kind, q) {
 
 // ---------- Cronómetro ----------
 
+// Se acabó el tiempo de la pregunta (solo, con cronómetro): cuenta como fallo.
+function soloTimeUp(q) {
+  q.timedOut = true;
+  q.correct = false;
+  q.points = 0;
+  q.leftAtAnswer = 0;
+  q.ms = SOLO_MS[state.level];
+  setFx("ko");
+  scheduleNext(AUTO_NEXT_KO);
+  render();
+}
+
+// Marcador de la tanda con cronómetro: puntos que llevo, lo que vale la pregunta ahora y mi marca.
+function renderSoloBar() {
+  const s = t();
+  const q = state.round[state.index];
+  const live = q.correct === null;
+  const left = live ? soloLeft(q) : q.leftAtAnswer || 0;
+  const best = store.get("bestPoints", {})[scoreKey(state.level, true)];
+  const side = (cls, name, value) =>
+    el("div", { class: `mp-side ${cls}` }, [
+      el("span", { class: "mp-name", text: name }),
+      el("strong", { class: "mp-points", text: String(value) }),
+      el("span", { class: "mp-status" }),
+    ]);
+  return el("div", { class: `mp-bar${live ? "" : " frozen"}`, id: "solo-bar" }, [
+    side("me", s.soloPoints, roundPoints()),
+    el("div", { class: "mp-center", title: s.mpValueHelp }, [
+      el("span", { class: "mp-label", text: live ? s.mpWorth : s.mpEarned }),
+      el("strong", { class: `mp-value${!live && !q.correct ? " zero" : ""}`, id: "solo-value", text: live ? String(soloValue(q)) : `+${q.points}` }),
+      el("span", { class: "mp-timer", id: "solo-timer", role: "timer", text: live ? s.seconds(Math.ceil(left * SOLO_MS[state.level] / 1000)) : "" }),
+    ]),
+    side("rival", s.soloBest, best === undefined ? "–" : best),
+    el("div", { class: "mp-track", "aria-hidden": "true" }, [
+      el("div", { class: "mp-fill", id: "solo-fill", style: `transform: scaleX(${left})` }),
+    ]),
+  ]);
+}
+
+// Actualiza el valor en vivo, los segundos y la barra sin repintar toda la pantalla.
+setInterval(() => {
+  if (state.screen !== "quiz" || state.mp || !state.timed) return;
+  const q = state.round[state.index];
+  const value = document.getElementById("solo-value");
+  if (!q || q.correct !== null || !value) return;
+  const left = soloLeft(q);
+  if (left <= 0) return soloTimeUp(q);
+  const seconds = Math.ceil(left * SOLO_MS[state.level] / 1000);
+  value.textContent = String(soloValue(q));
+  document.getElementById("solo-timer").textContent = t().seconds(seconds);
+  document.getElementById("solo-fill").style.transform = `scaleX(${left})`;
+  document.getElementById("solo-bar").classList.toggle("low", seconds <= 5);
+}, 50);
+
 // Solo cuenta el tiempo que se tarda en responder: se detiene entre pregunta y pregunta.
 function elapsedMs() {
   return state.round.reduce((sum, r) => sum + (r.correct !== null ? r.ms : r.startedAt ? performance.now() - r.startedAt : 0), 0);
@@ -235,11 +298,6 @@ function formatTime(ms, tenths = false) {
   const sec = total - min * 60;
   return `${min}:${sec < 10 ? "0" : ""}${tenths ? sec.toFixed(1) : sec}`;
 }
-
-setInterval(() => {
-  const node = document.getElementById("stopwatch");
-  if (node) node.textContent = formatTime(elapsedMs());
-}, 200);
 
 function toggleTimer() {
   state.timer = !state.timer;
@@ -330,6 +388,10 @@ function answer(given) {
   if (q.correct === null) setFx("retry");
   else {
     q.ms = performance.now() - q.startedAt;
+    if (!state.mp) {
+      q.leftAtAnswer = soloLeft(q);
+      q.points = !q.correct ? 0 : state.timed ? soloValue(q) : pointsFor(true, q.hints);
+    }
     setFx(q.correct ? "ok" : "ko");
   }
   if (state.mp && q.correct !== null) mpSendAnswer(q);
@@ -367,7 +429,7 @@ function next() {
   } else {
     const points = roundPoints();
     const best = store.get("bestPoints", {});
-    const key = scoreKey(state.level);
+    const key = scoreKey(state.level, state.timed);
     if (best[key] === undefined || points > best[key]) {
       state.newBest = points > 0;
       store.set("bestPoints", { ...best, [key]: points });
@@ -536,10 +598,10 @@ function renderQuiz() {
     el("div", { class: "quiz-head" }, [
       el("span", { class: `badge level-${state.level}`, text: s.levels[state.level].name }),
       el("span", { class: "counter", text: s.question(state.index + 1, state.round.length) }),
-      state.timed && !state.mp && el("span", { class: "stopwatch", id: "stopwatch", role: "timer", "aria-label": s.timerLabel, text: formatTime(elapsedMs()) }),
       el("button", { class: "link", type: "button", text: s.quit, onclick: goHome }),
     ]),
     state.mp && renderMpBar(),
+    !state.mp && state.timed && renderSoloBar(),
     el(
       "div",
       { class: "progress", "aria-hidden": "true" },
@@ -557,7 +619,7 @@ function renderQuiz() {
       el("div", { class: "postcard" }, [
         picture(q.country, "flag", tx("flagAlt")),
         answered && el("span", { class: `verdict ${q.correct ? "ok" : "ko"}`, "aria-hidden": "true", text: q.correct ? "✓" : "✗" }),
-        fx && fx.kind === "ok" && el("span", { class: "fx-points", "aria-hidden": "true", text: `+${state.mp ? q.points : pointsFor(true, q.hints)}` }),
+        fx && fx.kind === "ok" && el("span", { class: "fx-points", "aria-hidden": "true", text: `+${q.points}` }),
       ]),
       answered &&
         !q.correct &&
@@ -575,7 +637,7 @@ function renderQuiz() {
         id: "hint-btn",
         disabled: answered || hintsLeft === 0,
         text: hintsLeft === 0 ? s.noHints : s.hint(hintsLeft),
-        title: s.hintCost,
+        title: state.mp || state.timed ? s.mpValueHelp : s.hintCost,
         onclick: useHint,
       }),
       retrying &&
@@ -586,7 +648,7 @@ function renderQuiz() {
         }),
       answered &&
         q.correct &&
-        el("p", { class: "feedback ok", role: "status", text: `${s.correct} +${state.mp ? q.points : pointsFor(true, q.hints)}` }),
+        el("p", { class: "feedback ok", role: "status", text: `${s.correct} +${q.points}` }),
       answered && state.mp && renderMpWait(),
       answered &&
         !state.mp &&
@@ -634,7 +696,7 @@ function renderResults() {
             r.correct && r.tries.length > 1 && el("span", { class: "given", text: s.onTry(r.tries.length) }),
             state.timed && el("span", { class: "given", text: `⏱ ${formatTime(r.ms, true)}` }),
           ]),
-          el("span", { class: "pts", text: `+${pointsFor(r.correct, r.hints)}` }),
+          el("span", { class: "pts", text: `+${r.points || 0}` }),
           el("span", { class: "mark", "aria-hidden": "true", text: r.correct ? "✓" : "✗" }),
         ])
       )
