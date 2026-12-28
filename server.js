@@ -67,9 +67,19 @@ function cleanTopics(list) {
 // Las opciones salen siempre del mismo tema que la pregunta, con la misma regla que en
 // js/app.js: easy mezcla entradas fáciles, medium usa el mismo continente (o familia, región...).
 // Si entre los temas elegidos no hay suficientes entradas de ese nivel, la partida sale más corta.
-function buildRound(topics, level, size) {
+// Para no repetir: sale primero lo que menos se ha visto en la sala (revanchas) y, a igualdad, lo
+// que menos ha salido en el servidor desde que arrancó (salas nuevas de la misma gente). Las
+// entradas con varios enunciados (obras, descripciones) mandan en v cuál toca.
+const inLevel = (c, level) => c.anyLevel || c.tier === level;
+const seenAll = new Map();
+function buildRound(topics, level, size, seen = new Map()) {
   const order = shuffle(topics);
-  const pools = Object.fromEntries(topics.map((t) => [t, shuffle(TOPICS[t].filter((c) => c.tier === level))]));
+  const times = (map, t, c) => map.get(`${t}:${c.code}`) || 0;
+  const pools = Object.fromEntries(topics.map((t) => [
+    t,
+    shuffle(TOPICS[t].filter((c) => inLevel(c, level)))
+      .sort((a, b) => times(seen, t, b) - times(seen, t, a) || times(seenAll, t, b) - times(seenAll, t, a)),
+  ]));
   const picks = [];
   for (let i = 0; picks.length < size && i < size * order.length; i++) {
     const topic = order[i % order.length];
@@ -77,12 +87,16 @@ function buildRound(topics, level, size) {
     if (item) picks.push({ topic, item });
   }
   return shuffle(picks).map(({ topic, item }) => {
-    if (level === "hard") return { topic, code: item.code, options: null };
+    const key = `${topic}:${item.code}`;
+    const v = item.clues ? times(seenAll, topic, item) % item.clues.length : 0;
+    seen.set(key, times(seen, topic, item) + 1);
+    seenAll.set(key, times(seenAll, topic, item) + 1);
+    if (level === "hard") return { topic, code: item.code, v, options: null };
     const pool = TOPICS[topic].filter(
-      (c) => c.code !== item.code && (level === "easy" ? c.tier === "easy" : c.continent === item.continent)
+      (c) => c.code !== item.code && (level === "easy" ? inLevel(c, "easy") : c.continent === item.continent)
     );
     const options = shuffle([item, ...shuffle(pool).slice(0, 3)]).map((c) => c.code);
-    return { topic, code: item.code, options };
+    return { topic, code: item.code, v, options };
   });
 }
 
@@ -170,7 +184,7 @@ function schedule(room, ms, fn) {
 function startGame(room) {
   room.players = connected(room); // quien se fue no juega esta partida
   room.game++;
-  room.round = buildRound(room.topics, room.level, room.size);
+  room.round = buildRound(room.topics, room.level, room.size, (room.seen ||= new Map()));
   room.index = 0;
   for (const p of room.players) p.answers = [];
   startQuestion(room);

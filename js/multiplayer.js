@@ -161,7 +161,7 @@ function mpOnSnapshot(snap) {
     state.fx = null;
     state.level = snap.level;
     state.round = snap.round.map((q) => ({
-      country: TOPICS[q.topic].find((c) => c.code === q.code),
+      country: variantOf(TOPICS[q.topic].find((c) => c.code === q.code), q.v),
       options: q.options && q.options.map((code) => TOPICS[q.topic].find((c) => c.code === code)),
       hints: 0,
       tries: [],

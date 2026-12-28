@@ -67,8 +67,16 @@ function tx(key) {
   const topic = q ? q.country.topic : state.topic;
   return (topic !== "flags" && t()[topic] && t()[topic][key]) || t()[key];
 }
-// Identifica una entrada entre tandas; en la mezcla dos temas pueden repetir código.
-const itemKey = (c) => (state.topic === "mix" ? `${c.topic}:${c.code}` : c.code);
+// Entradas de un nivel. Los temas pequeños (estados) juegan con todas en los tres niveles.
+const inLevel = (c, level) => c.anyLevel || c.tier === level;
+// Algunas entradas tienen varios enunciados (obras de un autor, descripciones de un estado):
+// la pregunta lleva cuál toca (v) y aquí sale la entrada lista para pintar. En literatura la
+// pista "otra obra" es la siguiente de la lista.
+function variantOf(item, v = 0) {
+  if (!item.clues) return item;
+  const n = item.clues.length;
+  return { ...item, v: v % n, clue: item.clues[v % n], capital: item.capital || item.clues[(v + 1) % n] };
+}
 // Clave para guardar récords y últimas tandas por tema y nivel (las banderas conservan la suya).
 const scoreKey = (level) => (state.topic === "flags" ? level : `${state.topic}:${level}`);
 
@@ -257,25 +265,30 @@ function buildOptions(country, level) {
   if (level === "hard") return null;
   // Las opciones son siempre del mismo tema que la pregunta.
   const pool = TOPICS[country.topic].filter((c) =>
-    c.code !== country.code && (level === "easy" ? c.tier === "easy" : c.continent === country.continent)
+    c.code !== country.code && (level === "easy" ? inLevel(c, "easy") : c.continent === country.continent)
   );
   return shuffle([country, ...shuffle(pool).slice(0, 3)]);
 }
 
 function startRound(level) {
-  const last = store.get("last", {})[scoreKey(level)] || [];
-  // Por tema: primero lo que no salió en la tanda anterior. Con varios temas se va tomando una
-  // pregunta de cada uno por turnos y al final se barajan.
-  const pools = shuffle(topicsInPlay()).map((topic) => {
-    const pool = TOPICS[topic].filter((c) => c.tier === level);
-    return [...shuffle(pool.filter((c) => !last.includes(itemKey(c)))), ...shuffle(pool.filter((c) => last.includes(itemKey(c))))];
-  });
+  // Cuántas veces ha salido cada entrada ("tema:código"). Por tema sale primero lo que menos se
+  // ha visto, así nada se repite hasta haber pasado por todo el nivel; y cuando una entrada con
+  // varios enunciados vuelve, toca el siguiente. Con varios temas se toma una pregunta de cada
+  // uno por turnos y al final se barajan.
+  const seen = store.get("seen", {});
+  const times = (c) => seen[`${c.topic}:${c.code}`] || 0;
+  const pools = shuffle(topicsInPlay()).map((topic) =>
+    shuffle(TOPICS[topic].filter((c) => inLevel(c, level))).sort((a, b) => times(a) - times(b))
+  );
   let picked = [];
   for (let i = 0; picked.length < ROUND_SIZE && i < ROUND_SIZE * pools.length; i++) {
     const item = pools[i % pools.length].shift();
     if (item) picked.push(item);
   }
   if (pools.length > 1) picked = shuffle(picked);
+  picked = picked.map((c) => variantOf(c, times(c)));
+  for (const c of picked) seen[`${c.topic}:${c.code}`] = times(c) + 1;
+  store.set("seen", seen);
 
   clearFx();
   state.level = level;
@@ -295,7 +308,6 @@ function startRound(level) {
   state.timed = state.timer;
   state.round[0].startedAt = performance.now();
   state.screen = "quiz";
-  store.set("last", { ...store.get("last", {}), [scoreKey(level)]: picked.map(itemKey) });
   render();
 }
 
@@ -421,7 +433,7 @@ function renderHome() {
           ]),
           el("span", { class: "ticket-stub" }, [
             el("span", { class: "stub-km", "aria-hidden": "true", text: LEVEL_KM[level] }),
-            el("span", { text: tx("countries")(items().filter((c) => c.tier === level).length) }),
+            el("span", { text: tx("countries")(items().filter((c) => inLevel(c, level)).length) }),
             el("strong", { text: best[scoreKey(level)] === undefined ? s.noBest : s.best(best[scoreKey(level)]) }),
           ]),
         ])

@@ -29,9 +29,9 @@ const I18N = {
     },
     states: {
       levelDesc: {
-        easy: "Los estados más conocidos. Eliges entre 4 opciones.",
-        medium: "Menos obvios, y las 4 opciones son de la misma región.",
-        hard: "Los más difíciles. Escribes el nombre del estado, con 3 oportunidades.",
+        easy: "Los 32 estados. Eliges entre 4 opciones.",
+        medium: "Los 32 estados, y las 4 opciones son de la misma región.",
+        hard: "Los 32 estados. Escribes el nombre, con 3 oportunidades.",
       },
       countries: (n) => `${n} estados`,
       whichCountry: "¿Qué estado de México es?",
@@ -188,9 +188,9 @@ const I18N = {
     },
     states: {
       levelDesc: {
-        easy: "The best-known states. Pick from 4 options.",
-        medium: "Less obvious, and all 4 options are from the same region.",
-        hard: "The toughest ones. Type the state's name, with 3 chances.",
+        easy: "All 32 states. Pick from 4 options.",
+        medium: "All 32 states, and all 4 options are from the same region.",
+        hard: "All 32 states. Type the name, with 3 chances.",
       },
       countries: (n) => `${n} states`,
       whichCountry: "Which Mexican state is this?",

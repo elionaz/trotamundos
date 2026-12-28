@@ -98,8 +98,10 @@ Hay cuatro temas, que se eligen en la pantalla de inicio, y una **Mezcla de tema
 | --- | --- | --- | --- |
 | Banderas (195) | La bandera | El país | Continente, capital, primera letra |
 | Tabla periódica (118) | El símbolo | El elemento | Familia, número atómico, primera letra |
-| Literatura (59) | El título de una obra | El autor (vale el apellido) | País de origen, otra obra suya, primera letra |
-| Estados de México (32) | Una descripción del estado | El estado | Región, otro dato o la capital, primera letra |
+| Literatura (117 autores, 328 obras) | El título de una obra | El autor (vale el apellido) | País de origen, otra obra suya, primera letra |
+| Estados de México (32, con 3 descripciones cada uno) | Una descripción del estado | El estado | Región, otro dato o la capital, primera letra |
+
+Las preguntas no se repiten hasta haber pasado por todas las del nivel: sale primero lo que menos se ha visto. En literatura y estados, cuando un autor o un estado vuelve a salir lo hace con otra obra u otra descripción. Los estados, al ser solo 32, salen todos en los tres niveles.
 
 - **Easy**: banderas muy conocidas, 4 opciones.
 - **Medium**: menos conocidas, las 4 opciones son del mismo continente.

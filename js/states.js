@@ -1,55 +1,62 @@
 // Los 32 estados de México (31 estados + Ciudad de México). En pantalla se muestra una
-// descripción del estado y hay que adivinar cuál es.
+// descripción del estado y hay que adivinar cuál es. Cada estado tiene tres descripciones
+// distintas: en cada aparición sale una diferente.
 // Una línea por estado:
-// código|nivel|región|nombre es|nombre en|descripción es|descripción en|otro dato es|otro dato en|alternativos
-// - nivel: e = easy, m = medium, h = hard
+// código|nivel|región|nombre es|nombre en|otro dato es|otro dato en|alternativos|descripción;descripción;descripción
 // - región: no = Norte, ob = Occidente y Bajío, ce = Centro, su = Sur y Sureste
 // - los campos en inglés vacíos = igual que en español
+// - descripciones: separadas por ";". Cada una es "texto es=texto en". No deben nombrar al estado.
+// - el nivel (e/m/h) no se usa para repartir: como solo hay 32, todos los niveles juegan con todos
+//   los estados y cambia la forma de responder. Se conserva como referencia de dificultad.
 const RAW_STATES = `
-ags|h|ob|Aguascalientes||Sede de la Feria Nacional de San Marcos|Home of the San Marcos National Fair|Tierra del grabador José Guadalupe Posada|Homeland of engraver José Guadalupe Posada
-bc|e|no|Baja California||Tijuana, la frontera más cruzada del mundo, está aquí|Tijuana, the world's busiest border crossing, is here|Capital: Mexicali|
-bcs|m|no|Baja California Sur||Los Cabos y su arco de piedra sobre el mar|Los Cabos and its stone arch over the sea|Capital: La Paz|
-cam|h|su|Campeche||Una ciudad amurallada contra piratas y la zona maya de Calakmul|A city walled against pirates, and the Maya site of Calakmul|Está en la península de Yucatán, frente al Golfo de México|On the Yucatán Peninsula, facing the Gulf of Mexico
-chis|e|su|Chiapas||Palenque, el Cañón del Sumidero y San Cristóbal de las Casas|Palenque, the Sumidero Canyon and San Cristóbal de las Casas|Capital: Tuxtla Gutiérrez|
-chih|e|no|Chihuahua||El estado más grande del país, con las Barrancas del Cobre|The largest state in the country, home to the Copper Canyon|Ciudad Juárez es su ciudad más poblada|Ciudad Juárez is its most populous city
-cdmx|e|ce|Ciudad de México|Mexico City|El Zócalo, Chapultepec y Xochimilco|The Zócalo, Chapultepec and Xochimilco|Fue Tenochtitlan, la capital de los mexicas|It was once Tenochtitlan, the Mexica capital|CDMX,DF,Distrito Federal
-coah|m|no|Coahuila||Tierra de dinosaurios y de las pozas de Cuatro Ciénegas|Dinosaur country and the pools of Cuatro Ciénegas|Capital: Saltillo||Coahuila de Zaragoza
-col|h|ob|Colima||Uno de los estados más pequeños, con un volcán muy activo y el puerto de Manzanillo|One of the smallest states, with a very active volcano and the port of Manzanillo|Está en la costa del Pacífico, junto a Jalisco|On the Pacific coast, next to Jalisco
-dgo|h|no|Durango||Tierra de alacranes y de escenarios de películas del oeste|Land of scorpions and Western movie sets|Aquí nació Pancho Villa|Pancho Villa was born here
-gto|m|ob|Guanajuato||El Callejón del Beso, las momias y el Festival Cervantino|The Alley of the Kiss, the mummies and the Cervantino Festival|Aquí empezó la Independencia, en Dolores|Independence began here, in Dolores
-gro|e|su|Guerrero||Acapulco y sus clavadistas de La Quebrada|Acapulco and its La Quebrada cliff divers|Capital: Chilpancingo|
-hgo|h|ce|Hidalgo||Los atlantes de Tula y los pastes|The Atlantean figures of Tula, and pastes|Capital: Pachuca|
-jal|e|ob|Jalisco||Cuna del tequila y del mariachi|Birthplace of tequila and mariachi|Capital: Guadalajara|
-mex|m|ce|Estado de México|State of Mexico|Las pirámides de Teotihuacán y el Nevado de Toluca|The pyramids of Teotihuacan and the Nevado de Toluca|Capital: Toluca||México,Edomex,Mexico State,Mexico
-mich|m|ob|Michoacán||Santuario de la mariposa monarca y el lago de Pátzcuaro|Monarch butterfly sanctuary and Lake Pátzcuaro|Capital: Morelia|
-mor|m|ce|Morelos||La «ciudad de la eterna primavera» y la tierra de Emiliano Zapata|The "city of eternal spring" and the land of Emiliano Zapata|Capital: Cuernavaca|
-nay|h|ob|Nayarit||Una riviera con Sayulita y las Islas Marietas|A riviera with Sayulita and the Marietas Islands|Capital: Tepic|
-nl|e|no|Nuevo León||El Cerro de la Silla y la carne asada|Cerro de la Silla and carne asada|Capital: Monterrey|
-oax|e|su|Oaxaca||Monte Albán, la Guelaguetza, mezcal y siete moles|Monte Albán, the Guelaguetza, mezcal and seven moles|Aquí nació Benito Juárez|Benito Juárez was born here
-pue|e|ce|Puebla||Mole poblano, talavera y la batalla del 5 de mayo|Mole poblano, Talavera pottery and the Battle of Cinco de Mayo|Aquí está la gran pirámide de Cholula|Home of the Great Pyramid of Cholula
-qro|m|ce|Querétaro||Un acueducto de 74 arcos y la Peña de Bernal|A 74-arch aqueduct and the Peña de Bernal monolith|Aquí se promulgó la Constitución de 1917|The 1917 Constitution was enacted here
-qroo|e|su|Quintana Roo||Cancún, Tulum y la Riviera Maya|Cancún, Tulum and the Riviera Maya|Capital: Chetumal|
-slp|h|ob|San Luis Potosí||La Huasteca, el jardín surrealista de Xilitla y Real de Catorce|The Huasteca, the surrealist garden of Xilitla and Real de Catorce|Aquí está la cascada de Tamul|Home of the Tamul waterfall
-sin|m|no|Sinaloa||Mazatlán, su carnaval y el aguachile|Mazatlán, its carnival and aguachile|Capital: Culiacán|
-son|m|no|Sonora||Desierto de sahuaros frente al Mar de Cortés|Saguaro desert by the Sea of Cortez|Capital: Hermosillo|
-tab|h|su|Tabasco||Las cabezas olmecas de La Venta y mucho cacao|The Olmec heads of La Venta and lots of cacao|Capital: Villahermosa|
-tamps|h|no|Tamaulipas||La esquina noreste del país: Tampico, Reynosa y Matamoros|The country's northeast corner: Tampico, Reynosa and Matamoros|Capital: Ciudad Victoria|
-tlax|h|ce|Tlaxcala||El estado más pequeño del país; sus guerreros se aliaron con Hernán Cortés|The smallest state; its warriors allied with Hernán Cortés|Famoso por el pulque y los tapetes de Huamantla|Known for pulque and the sawdust carpets of Huamantla
-ver|e|su|Veracruz||Un gran puerto, el son jarocho, El Tajín y el Pico de Orizaba|A great port, son jarocho, El Tajín and Pico de Orizaba|Capital: Xalapa|
-yuc|e|su|Yucatán||Chichén Itzá, cenotes y cochinita pibil|Chichén Itzá, cenotes and cochinita pibil|Capital: Mérida|
-zac|m|ob|Zacatecas||Una ciudad minera de cantera rosa bajo el Cerro de la Bufa|A pink-stone mining city beneath Cerro de la Bufa|Pancho Villa ganó aquí una batalla decisiva en 1914|Pancho Villa won a decisive battle here in 1914
+ags|h|ob|Aguascalientes||Tierra del grabador José Guadalupe Posada|Homeland of engraver José Guadalupe Posada||Sede de la Feria Nacional de San Marcos=Home of the San Marcos National Fair;Un estado pequeño del centro, conocido por su industria automotriz y sus viñedos=A small central state known for its auto industry and vineyards;Aquí está el Cerro del Muerto=Home of Cerro del Muerto (Dead Man's Hill)
+bc|e|no|Baja California||Capital: Mexicali|||Tijuana, la frontera más cruzada del mundo, está aquí=Tijuana, the world's busiest border crossing, is here;El Valle de Guadalupe, la gran región vinícola de México=Valle de Guadalupe, Mexico's main wine region;Ensenada, Rosarito y los tacos de pescado=Ensenada, Rosarito and fish tacos
+bcs|m|no|Baja California Sur||Capital: La Paz|||Los Cabos y su arco de piedra sobre el mar=Los Cabos and its stone arch over the sea;Ballenas grises en invierno y la isla Espíritu Santo=Gray whales in winter and Espíritu Santo Island;El estado con menor densidad de población del país=The least densely populated state in the country
+cam|h|su|Campeche||Está en la península de Yucatán, frente al Golfo de México|On the Yucatán Peninsula, facing the Gulf of Mexico||Una ciudad amurallada contra piratas y la zona maya de Calakmul=A city walled against pirates, and the Maya site of Calakmul;Las pirámides mayas de Edzná, mucho camarón y pan de cazón=The Maya pyramids of Edzná, plenty of shrimp and pan de cazón;Su capital amurallada es Patrimonio de la Humanidad y frente a su costa se extrae mucho petróleo=Its walled capital is a World Heritage Site, and a lot of oil is drilled off its coast
+chis|e|su|Chiapas||Capital: Tuxtla Gutiérrez|||Palenque, el Cañón del Sumidero y San Cristóbal de las Casas=Palenque, the Sumidero Canyon and San Cristóbal de las Casas;La Selva Lacandona, las cascadas de Agua Azul y la frontera con Guatemala=The Lacandon Jungle, the Agua Azul waterfalls and the border with Guatemala;Gran productor de café, aquí surgió el movimiento zapatista en 1994=A major coffee producer where the Zapatista movement emerged in 1994
+chih|e|no|Chihuahua||Ciudad Juárez es su ciudad más poblada|Ciudad Juárez is its most populous city||El estado más grande del país, con las Barrancas del Cobre=The largest state in the country, home to the Copper Canyon;El tren Chepe cruza su sierra Tarahumara=The Chepe train crosses its Tarahumara mountains;Las dunas de Samalayuca y el pueblo de Creel=The Samalayuca dunes and the town of Creel
+cdmx|e|ce|Ciudad de México|Mexico City|Fue Tenochtitlan, la capital de los mexicas|It was once Tenochtitlan, the Mexica capital|CDMX,DF,Distrito Federal|El Zócalo, Chapultepec y Xochimilco=The Zócalo, Chapultepec and Xochimilco;El Ángel de la Independencia y el Palacio de Bellas Artes=The Angel of Independence and the Palace of Fine Arts;La Basílica de Guadalupe y el Estadio Azteca=The Basilica of Guadalupe and Estadio Azteca
+coah|m|no|Coahuila||Capital: Saltillo||Coahuila de Zaragoza|Tierra de dinosaurios y de las pozas de Cuatro Ciénegas=Dinosaur country and the pools of Cuatro Ciénegas;Los viñedos de Parras, de los más antiguos de América=The vineyards of Parras, among the oldest in the Americas;Torreón y la Comarca Lagunera=Torreón and the Laguna region
+col|h|ob|Colima||Está en la costa del Pacífico, junto a Jalisco|On the Pacific coast, next to Jalisco||Uno de los estados más pequeños, con un volcán muy activo y el puerto de Manzanillo=One of the smallest states, with a very active volcano and the port of Manzanillo;Playas de arena negra en Cuyutlán y el pueblo de Comala=Black-sand beaches at Cuyutlán and the town of Comala;Las islas Revillagigedo le pertenecen=The Revillagigedo Islands belong to it
+dgo|h|no|Durango||Aquí nació Pancho Villa|Pancho Villa was born here||Tierra de alacranes y de escenarios de películas del oeste=Land of scorpions and Western movie sets;El puente Baluarte lo une con Sinaloa por encima de una barranca=The Baluarte Bridge links it to Sinaloa high above a ravine;La Sierra Madre Occidental, mezcal y la carretera del Espinazo del Diablo=The Sierra Madre Occidental, mezcal and the Devil's Backbone road
+gto|m|ob|Guanajuato||Aquí empezó la Independencia, en Dolores|Independence began here, in Dolores||El Callejón del Beso, las momias y el Festival Cervantino=The Alley of the Kiss, the mummies and the Cervantino Festival;San Miguel de Allende y León, capital del calzado=San Miguel de Allende and León, the footwear capital;La Alhóndiga de Granaditas y el Pípila=The Alhóndiga de Granaditas and El Pípila
+gro|e|su|Guerrero||Capital: Chilpancingo|||Acapulco y sus clavadistas de La Quebrada=Acapulco and its La Quebrada cliff divers;Taxco, la ciudad de la plata=Taxco, the silver city;Ixtapa-Zihuatanejo y el pozole de los jueves=Ixtapa-Zihuatanejo and Thursday pozole
+hgo|h|ce|Hidalgo||Capital: Pachuca|||Los atlantes de Tula y los pastes=The Atlantean figures of Tula, and pastes;Los prismas basálticos de Huasca y Real del Monte=The basalt prisms of Huasca, and Real del Monte;Las grutas de Tolantongo y la barbacoa de hoyo=The Tolantongo hot springs and pit barbacoa
+jal|e|ob|Jalisco||Capital: Guadalajara|||Cuna del tequila y del mariachi=Birthplace of tequila and mariachi;Puerto Vallarta y el lago de Chapala=Puerto Vallarta and Lake Chapala;Tlaquepaque, Tonalá y las tortas ahogadas=Tlaquepaque, Tonalá and tortas ahogadas
+mex|m|ce|Estado de México|State of Mexico|Capital: Toluca||México,Edomex,Mexico State,Mexico|Las pirámides de Teotihuacán y el Nevado de Toluca=The pyramids of Teotihuacan and the Nevado de Toluca;Valle de Bravo y Malinalco=Valle de Bravo and Malinalco;El estado más poblado del país, que rodea casi por completo a la capital nacional=The most populous state, which nearly surrounds the national capital
+mich|m|ob|Michoacán||Capital: Morelia|||Santuario de la mariposa monarca y el lago de Pátzcuaro=Monarch butterfly sanctuary and Lake Pátzcuaro;El volcán Paricutín, que nació en un campo de maíz en 1943=Paricutín volcano, born in a cornfield in 1943;Carnitas, aguacate de Uruapan y Noche de Muertos en Janitzio=Carnitas, Uruapan avocados and Night of the Dead on Janitzio
+mor|m|ce|Morelos||Capital: Cuernavaca|||La «ciudad de la eterna primavera» y la tierra de Emiliano Zapata=The "city of eternal spring" and the land of Emiliano Zapata;Tepoztlán y la zona arqueológica de Xochicalco=Tepoztlán and the Xochicalco ruins;Balnearios como Las Estacas y cecina de Yecapixtla=Water parks like Las Estacas, and cecina from Yecapixtla
+nay|h|ob|Nayarit||Capital: Tepic|||Una riviera con Sayulita y las Islas Marietas=A riviera with Sayulita and the Marietas Islands;La isla de Mexcaltitán y el puerto de San Blas=Mexcaltitán island and the port of San Blas;Tierra de coras y huicholes, con pescado zarandeado=Land of the Cora and Huichol peoples, with pescado zarandeado
+nl|e|no|Nuevo León||Capital: Monterrey|||El Cerro de la Silla y la carne asada=Cerro de la Silla and carne asada;El Parque Fundidora y el Paseo Santa Lucía=Fundidora Park and the Santa Lucía Riverwalk;Cabrito, las Grutas de García y la Macroplaza=Cabrito, the García Caves and the Macroplaza
+oax|e|su|Oaxaca||Aquí nació Benito Juárez|Benito Juárez was born here||Monte Albán, la Guelaguetza, mezcal y siete moles=Monte Albán, the Guelaguetza, mezcal and seven moles;Hierve el Agua y el árbol del Tule=Hierve el Agua and the Tule Tree;Playas de Huatulco y Puerto Escondido, tlayudas y alebrijes=The beaches of Huatulco and Puerto Escondido, tlayudas and alebrijes
+pue|e|ce|Puebla||Aquí está la gran pirámide de Cholula|Home of the Great Pyramid of Cholula||Mole poblano, talavera y la batalla del 5 de mayo=Mole poblano, Talavera pottery and the Battle of Cinco de Mayo;Chiles en nogada y la Biblioteca Palafoxiana=Chiles en nogada and the Palafoxiana Library;Zacatlán de las Manzanas, Cuetzalan y la Sierra Norte=Zacatlán, Cuetzalan and the Sierra Norte
+qro|m|ce|Querétaro||Aquí se promulgó la Constitución de 1917|The 1917 Constitution was enacted here||Un acueducto de 74 arcos y la Peña de Bernal=A 74-arch aqueduct and the Peña de Bernal monolith;Tequisquiapan y la ruta del queso y el vino=Tequisquiapan and the cheese and wine route;Las misiones franciscanas de la Sierra Gorda=The Franciscan missions of the Sierra Gorda
+qroo|e|su|Quintana Roo||Capital: Chetumal|||Cancún, Tulum y la Riviera Maya=Cancún, Tulum and the Riviera Maya;Cozumel, Isla Mujeres y la laguna de Bacalar=Cozumel, Isla Mujeres and Bacalar Lagoon;Playa del Carmen y el segundo arrecife de coral más grande del mundo=Playa del Carmen and the world's second-largest coral reef
+slp|h|ob|San Luis Potosí||Aquí está la cascada de Tamul|Home of the Tamul waterfall||La Huasteca, el jardín surrealista de Xilitla y Real de Catorce=The Huasteca, the surrealist garden of Xilitla and Real de Catorce;El Sótano de las Golondrinas, un abismo lleno de aves=The Cave of Swallows, an abyss full of birds;La laguna de la Media Luna y el desierto de Wirikuta=Media Luna lagoon and the Wirikuta desert
+sin|m|no|Sinaloa||Capital: Culiacán|||Mazatlán, su carnaval y el aguachile=Mazatlán, its carnival and aguachile;El gran productor de tomate del país y cuna de la música de banda=The country's top tomato producer and the cradle of banda music;Los Mochis y el puerto de Topolobampo=Los Mochis and the port of Topolobampo
+son|m|no|Sonora||Capital: Hermosillo|||Desierto de sahuaros frente al Mar de Cortés=Saguaro desert by the Sea of Cortez;El desierto de Altar, El Pinacate y Puerto Peñasco=The Altar Desert, El Pinacate and Puerto Peñasco;Tierra de yaquis y seris, con tortillas de harina gigantes=Land of the Yaqui and Seri peoples, with giant flour tortillas
+tab|h|su|Tabasco||Capital: Villahermosa|||Las cabezas olmecas de La Venta y mucho cacao=The Olmec heads of La Venta and lots of cacao;Los pantanos de Centla y los ríos Grijalva y Usumacinta=The Centla wetlands and the Grijalva and Usumacinta rivers;Las pirámides de ladrillo de Comalcalco y el pejelagarto=The brick pyramids of Comalcalco, and pejelagarto fish
+tamps|h|no|Tamaulipas||Capital: Ciudad Victoria|||La esquina noreste del país, con Tampico, Reynosa y Matamoros=The country's northeast corner, with Tampico, Reynosa and Matamoros;La reserva de El Cielo y las jaibas rellenas=El Cielo Biosphere Reserve and stuffed crabs;Nuevo Laredo, el mayor cruce comercial con Estados Unidos=Nuevo Laredo, the busiest trade crossing with the United States
+tlax|h|ce|Tlaxcala||Famoso por el pulque y los tapetes de Huamantla|Known for pulque and the sawdust carpets of Huamantla||El estado más pequeño del país, cuyos guerreros se aliaron con Hernán Cortés=The smallest state, whose warriors allied with Hernán Cortés;La zona arqueológica de Cacaxtla y sus murales=The Cacaxtla ruins and their murals;El volcán La Malinche y un santuario de luciérnagas=La Malinche volcano and a firefly sanctuary
+ver|e|su|Veracruz||Capital: Xalapa|||Un gran puerto, el son jarocho, El Tajín y el Pico de Orizaba=A great port, son jarocho, El Tajín and Pico de Orizaba;Los voladores de Papantla y la vainilla=The Papantla flyers and vanilla;Tlacotalpan, el café de Coatepec y un carnaval famoso=Tlacotalpan, Coatepec coffee and a famous carnival
+yuc|e|su|Yucatán||Capital: Mérida|||Chichén Itzá, cenotes y cochinita pibil=Chichén Itzá, cenotes and cochinita pibil;Uxmal, Izamal la ciudad amarilla y Valladolid=Uxmal, Izamal the yellow city and Valladolid;Haciendas henequeneras y los flamencos de Celestún=Henequen haciendas and the flamingos of Celestún
+zac|m|ob|Zacatecas||Pancho Villa ganó aquí una batalla decisiva en 1914|Pancho Villa won a decisive battle here in 1914||Una ciudad minera de cantera rosa bajo el Cerro de la Bufa=A pink-stone mining city beneath Cerro de la Bufa;La zona arqueológica de La Quemada y el pueblo de Jerez=The La Quemada ruins and the town of Jerez;Un teleférico cruza su capital, Patrimonio de la Humanidad=A cable car crosses its World Heritage capital
 `;
 
 const STATES = RAW_STATES.trim().split("\n").map((line) => {
-  const [code, tier, region, es, en, clueEs, clueEn, factEs, factEn, alt] = line.split("|");
+  const [code, tier, region, es, en, factEs, factEn, alt, clues] = line.split("|");
   return {
     code,
     tier: { e: "easy", m: "medium", h: "hard" }[tier],
     continent: region,
     name: { es, en: en || es },
-    clue: { es: clueEs, en: clueEn || clueEs },
+    clues: clues.split(";").map((c) => {
+      const [clueEs, clueEn] = c.split("=");
+      return { es: clueEs, en: clueEn || clueEs };
+    }),
     capital: { es: factEs, en: factEn || factEs },
     alt: alt ? alt.split(",") : [],
+    anyLevel: true, // sale en los tres niveles
   };
 });
 
