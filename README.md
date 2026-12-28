@@ -1,1 +1,76 @@
 # flag-study
+
+Quiz local para estudiar las banderas del mundo: tandas de 5 preguntas, tres niveles y pistas. Sin login, sin dependencias y sin build.
+
+## Descargar y jugar
+
+1. Instala [Node.js](https://nodejs.org) (la versión LTS; es lo único que hace falta).
+2. Descarga el juego: **[flag-study-main.zip](https://github.com/elionaz/flag-study/archive/refs/heads/main.zip)** y descomprímelo. (O con git: `git clone https://github.com/elionaz/flag-study.git`.)
+3. Abre una terminal dentro de la carpeta descomprimida (`flag-study-main`) y ejecuta:
+
+   ```sh
+   node server.js
+   ```
+
+4. Abre <http://localhost:5173> en el navegador.
+
+Al arrancar imprime también la dirección para otros dispositivos de tu red local. Para cerrarlo, `Ctrl+C` en la terminal. Si el puerto está ocupado: `PORT=8080 node server.js`.
+
+## Duelo en red local
+
+En la pantalla de inicio: pon tu nombre, elige nivel y pulsa **Crear sala**. La otra persona, conectada a la misma red, abre la dirección que aparece (o entra a la app y escribe el código de 4 letras) y la partida empieza sola.
+
+- Las mismas 5 banderas para los dos, a la vez. 30 s por pregunta (60 s en Hard).
+- Puntos por rapidez: cada bandera empieza valiendo 200 puntos y baja de forma continua con el cronómetro hasta 0; el valor se ve en vivo en el marcador. Cada pista usada le quita un 25 %.
+- Gana quien sume más puntos.
+- Racha: se cuentan tus victorias o derrotas seguidas en duelos (un empate la pone a cero). Se guarda en tu navegador, así que continúa aunque crees otra sala o se reinicie el servidor.
+- Al terminar se puede pedir revancha.
+- Si macOS pregunta si `node` puede aceptar conexiones entrantes, hay que permitirlo.
+
+## Duelo desde redes distintas
+
+El duelo necesita que las dos personas lleguen al mismo servidor. Si no están en la misma red, quien crea la sala abre un túnel y la otra persona solo abre un enlace, sin instalar nada:
+
+1. Quien invita arranca el juego (`node server.js`) y, en otra terminal, un túnel con [ngrok](https://ngrok.com) (cuenta gratuita):
+
+   ```sh
+   ngrok http 5173
+   ```
+
+2. ngrok muestra una dirección `https://….ngrok-free.app`. Quien invita crea la sala y le manda a la otra persona esa dirección con el código al final: `https://….ngrok-free.app/?room=ABCD`.
+
+A tener en cuenta:
+
+- La dirección que muestra la sala de espera es la de la red local y no sirve desde fuera: hay que usar la de ngrok.
+- Mientras el túnel está abierto, cualquiera que tenga el enlace puede entrar (no hay login). Se cierra con `Ctrl+C`.
+- Los túneles rápidos de Cloudflare (`cloudflared`) no sirven: no admiten Server-Sent Events, que es lo que sincroniza el duelo.
+- Alternativa sin exponer nada a internet: que las dos personas instalen [Tailscale](https://tailscale.com); quedan como en la misma red y el duelo funciona igual que en local.
+
+## Cómo funciona
+
+Hay cuatro temas, que se eligen en la pantalla de inicio. Los niveles, las pistas, los puntos y el duelo funcionan igual en todos.
+
+| Tema | Se muestra | Hay que decir | Pistas |
+| --- | --- | --- | --- |
+| Banderas (195) | La bandera | El país | Continente, capital, primera letra |
+| Tabla periódica (118) | El símbolo | El elemento | Familia, número atómico, primera letra |
+| Literatura (60) | El título de una obra | El autor (vale el apellido) | País de origen, otra obra suya, primera letra |
+| Estados de México (32) | Una descripción del estado | El estado | Región, otro dato o la capital, primera letra |
+
+- **Easy**: banderas muy conocidas, 4 opciones.
+- **Medium**: menos conocidas, las 4 opciones son del mismo continente.
+- **Hard**: las más difíciles, hay que escribir el nombre, con 3 oportunidades por pregunta (no importan acentos ni mayúsculas, vale en español o en inglés).
+- **Pista**: hasta 3 por pregunta — continente, capital y primera letra.
+- **Puntos**: acertar sin pistas vale 100; con 1 pista 75, con 2 pistas 50 y con 3 pistas 25. Fallar vale 0. Máximo 500 por tanda.
+- **Cronómetro**: el interruptor de la pantalla de inicio mide cuánto tardas en responder cada tanda (se detiene entre pregunta y pregunta) y muestra el tiempo en los resultados. No cambia los puntos y no se usa en los duelos, que ya tienen cuenta atrás.
+- Teclado: `1`–`4` para elegir, `H` para pista, `Enter` para continuar.
+- Interfaz en español o inglés (botón arriba a la derecha). El idioma, el cronómetro y la mejor puntuación (en puntos) por nivel se guardan en el navegador.
+
+## Archivos
+
+- `js/elements.js`, `js/literature.js`, `js/states.js` — los otros temas, una línea por entrada (el formato está explicado al principio de cada archivo).
+- `js/countries.js` — los 195 países: nombres, capitales, continente y nivel. Para mover un país de nivel se cambia su letra (`e`, `m`, `h`).
+- `js/i18n.js` — textos de la interfaz.
+- `js/app.js` — lógica del quiz.
+- `js/multiplayer.js` y `server.js` — duelo en red: el servidor reparte las banderas y sincroniza las salas.
+- `flags/` — banderas SVG (dominio público, de flagcdn.com). `scripts/fetch-flags.sh` las vuelve a descargar si faltan.

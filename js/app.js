@@ -1,0 +1,629 @@
+// Lógica del quiz. Sin dependencias: el estado vive en `state` y render() repinta la pantalla.
+const ROUND_SIZE = 5;
+const LEVELS = ["easy", "medium", "hard"];
+const MAX_HINTS = 3;
+const MAX_TRIES = 3; // oportunidades por pregunta al escribir (nivel hard)
+
+const store = {
+  get(key, fallback) {
+    try {
+      const v = localStorage.getItem("flagstudy." + key);
+      return v === null ? fallback : JSON.parse(v);
+    } catch {
+      return fallback;
+    }
+  },
+  set(key, value) {
+    try {
+      localStorage.setItem("flagstudy." + key, JSON.stringify(value));
+    } catch {
+      /* sin almacenamiento: se juega igual, solo no se guarda */
+    }
+  },
+};
+
+const state = {
+  lang: store.get("lang", "es"),
+  screen: "home", // home | quiz | results | lobby | mpresults
+  mp: false, // true durante un duelo en red (ver multiplayer.js)
+  topic: store.get("topic", "flags"), // flags | elements
+  level: null,
+  round: [], // [{ country, options, hints, tries, given, correct }]
+  index: 0,
+  newBest: false,
+  timer: store.get("timer", false), // interruptor del cronómetro (pantalla de inicio)
+  timed: false, // la tanda en curso se está cronometrando
+  fx: null, // { kind: "ok" | "ko" | "retry", index, at }: animación de la última respuesta
+};
+
+// Puntos por pregunta: 100 si se acierta sin pistas, 75 con una, 50 con dos y 25 con tres.
+const pointsFor = (correct, hints) => (correct ? 100 - 25 * hints : 0);
+const roundPoints = () => state.round.reduce((sum, r) => sum + pointsFor(r.correct, r.hints), 0);
+
+const app = document.getElementById("app");
+const t = () => I18N[state.lang];
+const nameOf = (c) => c.name[state.lang];
+
+// Temas del quiz. Los elementos tienen la misma forma que los países (ver js/elements.js).
+const TOPICS = { flags: COUNTRIES, elements: ELEMENTS, literature: LITERATURE, states: STATES };
+const TOPIC_ICONS = { flags: "🏳️", elements: "⚗️", literature: "📚", states: "🇲🇽" };
+if (!TOPICS[state.topic]) state.topic = "flags";
+const items = () => TOPICS[state.topic];
+// Texto que cambia según el tema: usa el de I18N[lang].elements si existe, si no el general.
+const tx = (key) => (state.topic !== "flags" && t()[state.topic][key]) || t()[key];
+// Clave para guardar récords y últimas tandas por tema y nivel (las banderas conservan la suya).
+const scoreKey = (level) => (state.topic === "flags" ? level : `${state.topic}:${level}`);
+
+// Lo que se adivina: la imagen de la bandera o la casilla con el símbolo del elemento.
+function picture(item, cls, alt = "") {
+  if (state.topic === "elements") {
+    return el("span", { class: `${cls} tile`, text: item.symbol, role: alt ? "img" : null, "aria-label": alt || null });
+  }
+  if (item.clue) {
+    // Temas de texto (literatura, estados): tarjeta con el enunciado en la postal;
+    // en el repaso y en los efectos basta el icono del tema.
+    if (cls !== "flag") return el("span", { class: `${cls} icon-thumb`, text: TOPIC_ICONS[state.topic] });
+    return el("span", { class: `clue-card ${state.topic}` }, [
+      el("span", { class: "clue-icon", "aria-hidden": "true", text: TOPIC_ICONS[state.topic] }),
+      el("span", { class: "clue-text", text: item.clue[state.lang] }),
+    ]);
+  }
+  return el("img", { class: cls, src: `flags/${item.code}.svg`, alt });
+}
+
+// En los temas de texto, el repaso recuerda también qué se preguntó.
+const clueLine = (item) => item.clue && el("span", { class: "given clue-line", text: item.clue[state.lang] });
+
+function setTopic(topic) {
+  state.topic = topic;
+  store.set("topic", topic);
+  render();
+}
+
+function shuffle(list) {
+  const a = [...list];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+// Quita acentos, mayúsculas y todo lo que no sea letra o número.
+function normalize(text) {
+  return text
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, "");
+}
+
+function acceptedAnswers(c) {
+  return new Set([c.name.es, c.name.en, ...c.alt].map(normalize));
+}
+
+// Animación de acierto o error. Se guarda cuándo empezó para que, si render() repinta la
+// pantalla a media animación, siga por donde iba en vez de cortarse o repetirse.
+function setFx(kind, index = state.index) {
+  state.fx = { kind, index, at: performance.now() };
+  playFx(kind, state.round[index]);
+}
+
+// Fuegos artificiales de cada respuesta: emojis y banderitas que salen volando desde la postal,
+// un destello de color y, si fallas, un temblor de pantalla. Vive en una capa aparte (#fx-layer)
+// para que los repintados de render() no la corten.
+// Quita lo que aún esté volando, para que no se arrastre a la pregunta siguiente.
+const clearFx = () => document.getElementById("fx-layer")?.replaceChildren();
+
+const FX_EMOJI = {
+  ok: ["🎉", "🥳", "⭐", "✈️", "🌍", "🏆", "🔥", "👏", "✨", "🎊"],
+  ko: ["💥", "😵", "❌", "🙈", "💀", "🧨", "😱", "🌪️"],
+  retry: ["❌", "🤔", "😬"],
+};
+const FX_BIG = { ok: "🎉", ko: "💥" };
+
+function playFx(kind, q) {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const layer = document.getElementById("fx-layer") || document.body.appendChild(el("div", { id: "fx-layer", "aria-hidden": "true" }));
+  const card = document.querySelector(".postcard");
+  const box = card ? card.getBoundingClientRect() : { left: innerWidth / 2, top: innerHeight / 3, width: 0, height: 0 };
+  const cx = box.left + box.width / 2;
+  const cy = box.top + box.height / 2;
+  const rand = (min, max) => min + Math.random() * (max - min);
+  const fly = (node, frames, options) => {
+    layer.append(node);
+    node.animate(frames, { fill: "both", ...options }).onfinish = () => node.remove();
+  };
+
+  // Destello de color en toda la pantalla.
+  if (kind !== "retry") {
+    fly(el("div", { class: `fx-flash ${kind}` }), [{ opacity: 0.45 }, { opacity: 0 }], { duration: 600, easing: "ease-out" });
+    const big = el("span", { class: "fx-big", text: FX_BIG[kind], style: `left:${cx}px; top:${cy}px` });
+    fly(
+      big,
+      [
+        { transform: "translate(-50%, -50%) scale(0.2) rotate(-20deg)", opacity: 0 },
+        { transform: "translate(-50%, -50%) scale(1.25) rotate(8deg)", opacity: 1, offset: 0.3 },
+        { transform: "translate(-50%, -50%) scale(1) rotate(0deg)", opacity: 1, offset: 0.6 },
+        { transform: "translate(-50%, -70%) scale(1.6) rotate(-6deg)", opacity: 0 },
+      ],
+      { duration: 1000, easing: "ease-out" }
+    );
+  }
+
+  // Lluvia de emojis y banderitas desde la postal.
+  const count = kind === "retry" ? 10 : 44;
+  for (let i = 0; i < count; i++) {
+    const isFlag = kind !== "retry" && q && i % 4 === 0;
+    const node = isFlag
+      ? picture(q.country, "fx-p")
+      : el("span", { class: "fx-p", text: FX_EMOJI[kind][i % FX_EMOJI[kind].length] });
+    node.style.left = `${cx + rand(-box.width / 3, box.width / 3)}px`;
+    node.style.top = `${cy + rand(-box.height / 4, box.height / 4)}px`;
+    node.style.fontSize = `${rand(1.4, 3.2)}rem`;
+    const angle = rand(0, Math.PI * 2);
+    const reach = kind === "retry" ? rand(60, 160) : rand(180, Math.max(innerWidth, innerHeight) * 0.6);
+    const dx = Math.cos(angle) * reach;
+    // Al acertar salen hacia arriba y caen; al fallar se desploman.
+    const peak = kind === "ok" ? -Math.abs(Math.sin(angle) * reach) - rand(60, 220) : rand(-90, 30);
+    const fall = kind === "ok" ? rand(200, 520) : rand(420, 900);
+    const spin = rand(-720, 720);
+    fly(
+      node,
+      [
+        { transform: "translate(-50%, -50%) scale(0.2) rotate(0deg)", opacity: 0 },
+        { transform: `translate(calc(-50% + ${dx * 0.6}px), calc(-50% + ${peak}px)) scale(1.2) rotate(${spin / 2}deg)`, opacity: 1, offset: 0.35 },
+        { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${peak + fall}px)) scale(0.9) rotate(${spin}deg)`, opacity: 0 },
+      ],
+      { duration: rand(1100, 2200), delay: rand(0, 220), easing: "cubic-bezier(0.2, 0.7, 0.4, 1)" }
+    );
+  }
+
+  // Temblor de pantalla al fallar.
+  if (kind === "ko") {
+    app.animate(
+      [0, -14, 12, -9, 7, -4, 0].map((x, i) => ({ transform: `translate(${x}px, ${i % 2 ? 5 : -4}px) rotate(${x / 14}deg)` })),
+      { duration: 520, easing: "ease-in-out" }
+    );
+  }
+}
+
+// ---------- Cronómetro ----------
+
+// Solo cuenta el tiempo que se tarda en responder: se detiene entre pregunta y pregunta.
+function elapsedMs() {
+  return state.round.reduce((sum, r) => sum + (r.correct !== null ? r.ms : r.startedAt ? performance.now() - r.startedAt : 0), 0);
+}
+
+function formatTime(ms, tenths = false) {
+  const total = tenths ? Math.floor(ms / 100) / 10 : Math.floor(ms / 1000);
+  const min = Math.floor(total / 60);
+  const sec = total - min * 60;
+  return `${min}:${sec < 10 ? "0" : ""}${tenths ? sec.toFixed(1) : sec}`;
+}
+
+setInterval(() => {
+  const node = document.getElementById("stopwatch");
+  if (node) node.textContent = formatTime(elapsedMs());
+}, 200);
+
+function toggleTimer() {
+  state.timer = !state.timer;
+  store.set("timer", state.timer);
+  render();
+}
+
+function el(tag, props = {}, children = []) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (k === "class") node.className = v;
+    else if (k === "text") node.textContent = v;
+    else if (k.startsWith("on")) node.addEventListener(k.slice(2), v);
+    else if (v !== false && v != null) node.setAttribute(k, v === true ? "" : v);
+  }
+  for (const child of [].concat(children)) if (child) node.append(child);
+  return node;
+}
+
+// ---------- Tandas ----------
+
+function buildOptions(country, level) {
+  if (level === "hard") return null;
+  const pool = items().filter((c) =>
+    c.code !== country.code && (level === "easy" ? c.tier === "easy" : c.continent === country.continent)
+  );
+  return shuffle([country, ...shuffle(pool).slice(0, 3)]);
+}
+
+function startRound(level) {
+  const pool = items().filter((c) => c.tier === level);
+  const last = store.get("last", {})[scoreKey(level)] || [];
+  const fresh = shuffle(pool.filter((c) => !last.includes(c.code)));
+  const repeats = shuffle(pool.filter((c) => last.includes(c.code)));
+  const picked = [...fresh, ...repeats].slice(0, ROUND_SIZE);
+
+  clearFx();
+  state.level = level;
+  state.round = picked.map((country) => ({
+    country,
+    options: buildOptions(country, level),
+    hints: 0,
+    tries: [],
+    given: null,
+    correct: null,
+    ms: 0,
+    startedAt: 0,
+  }));
+  state.index = 0;
+  state.newBest = false;
+  state.fx = null;
+  state.timed = state.timer;
+  state.round[0].startedAt = performance.now();
+  state.screen = "quiz";
+  store.set("last", { ...store.get("last", {}), [scoreKey(level)]: picked.map((c) => c.code) });
+  render();
+}
+
+function answer(given) {
+  const q = state.round[state.index];
+  if (q.correct !== null) return;
+  if (q.options) {
+    q.given = nameOf(given);
+    q.givenCode = given.code;
+    q.correct = given.code === q.country.code;
+  } else if (given === null) {
+    q.correct = false; // "No lo sé": se rinde sin gastar más intentos
+  } else {
+    q.tries.push(given.trim());
+    q.given = given.trim();
+    if (acceptedAnswers(q.country).has(normalize(given))) q.correct = true;
+    else if (q.tries.length >= MAX_TRIES) q.correct = false;
+  }
+  if (q.correct === null) setFx("retry");
+  else {
+    q.ms = performance.now() - q.startedAt;
+    setFx(q.correct ? "ok" : "ko");
+  }
+  if (state.mp && q.correct !== null) mpSendAnswer(q);
+  render();
+}
+
+function useHint() {
+  const q = state.round[state.index];
+  if (q.correct !== null || q.hints >= MAX_HINTS) return;
+  q.hints++;
+  render();
+}
+
+function next() {
+  if (state.mp) return; // en un duelo el servidor marca el ritmo
+  const q = state.round[state.index];
+  if (!q || q.correct === null) return;
+  clearFx();
+  if (state.index < state.round.length - 1) {
+    state.index++;
+    state.round[state.index].startedAt = performance.now();
+  } else {
+    const points = roundPoints();
+    const best = store.get("bestPoints", {});
+    const key = scoreKey(state.level);
+    if (best[key] === undefined || points > best[key]) {
+      state.newBest = points > 0;
+      store.set("bestPoints", { ...best, [key]: points });
+    }
+    state.screen = "results";
+  }
+  render();
+}
+
+function goHome() {
+  if (mp.room) return mpLeave();
+  state.screen = "home";
+  render();
+}
+
+// ---------- Pantallas ----------
+
+function renderHome() {
+  const s = t();
+  const best = store.get("bestPoints", {});
+  return el("section", { class: "home" }, [
+    el("p", { class: "kicker", text: s.kicker }),
+    el("h1", { class: "hero", text: s.chooseLevel }),
+    el("p", { class: "tagline", text: s.tagline }),
+    el(
+      "div",
+      { class: "topics", role: "group", "aria-label": s.topicLabel },
+      Object.keys(TOPICS).map((topic) =>
+        el("button", { class: "topic-tab", type: "button", "aria-pressed": String(state.topic === topic), onclick: () => setTopic(topic) }, [
+          el("span", { class: "topic-icon", "aria-hidden": "true", text: TOPIC_ICONS[topic] }),
+          el("span", { text: s.topicNames[topic] }),
+        ])
+      )
+    ),
+    el("div", { class: "setting" }, [
+      el("button", {
+        class: "switch",
+        type: "button",
+        id: "timer-toggle",
+        role: "switch",
+        "aria-checked": String(state.timer),
+        "aria-labelledby": "timer-label",
+        "aria-describedby": "timer-desc",
+        onclick: toggleTimer,
+      }),
+      el("div", { class: "setting-text", onclick: toggleTimer }, [
+        el("span", { class: "setting-label", id: "timer-label", text: `⏱ ${s.timerLabel}` }),
+        el("span", { class: "setting-desc", id: "timer-desc", text: s.timerDesc }),
+      ]),
+    ]),
+    el(
+      "div",
+      { class: "levels" },
+      LEVELS.map((level) =>
+        el("button", { class: `level level-${level}`, type: "button", onclick: () => startRound(level) }, [
+          el("span", { class: "ticket-main" }, [
+            el("span", { class: "level-kicker", text: s.levels[level].kicker }),
+            el("span", { class: "level-name", text: s.levels[level].name }),
+            el("span", { class: "level-desc", text: tx("levelDesc")[level] }),
+          ]),
+          el("span", { class: "ticket-stub" }, [
+            el("span", { class: "stub-plane", "aria-hidden": "true", text: "✈" }),
+            el("span", { text: tx("countries")(items().filter((c) => c.tier === level).length) }),
+            el("strong", { text: best[scoreKey(level)] === undefined ? s.noBest : s.best(best[scoreKey(level)]) }),
+          ]),
+        ])
+      )
+    ),
+    renderMpHome(),
+  ]);
+}
+
+function hintText(q, i) {
+  const s = t();
+  const c = q.country;
+  if (i === 0) return c.hint1 ? c.hint1[state.lang] : tx("continents")[c.continent];
+  if (i === 1) return c.capital[state.lang];
+  const name = nameOf(c);
+  return s.letters(name[0].toUpperCase(), name.replace(/[^\p{L}]/gu, "").length);
+}
+
+function renderQuiz() {
+  const s = t();
+  const q = state.round[state.index];
+  const answered = q.correct !== null;
+  const isLast = state.index === state.round.length - 1;
+  const hintsLeft = MAX_HINTS - q.hints;
+  const retrying = !answered && q.tries.length > 0;
+  const fx = state.fx && state.fx.index === state.index ? state.fx : null;
+
+  let answerArea;
+  if (q.options) {
+    answerArea = el(
+      "div",
+      { class: "options" },
+      q.options.map((c, i) => {
+        let cls = "option";
+        if (answered && c.code === q.country.code) cls += " is-correct";
+        else if (answered && c.code === q.givenCode) cls += " is-wrong";
+        return el("button", { class: cls, type: "button", disabled: answered, onclick: () => answer(c) }, [
+          el("kbd", { text: String(i + 1) }),
+          el("span", { text: nameOf(c) }),
+        ]);
+      })
+    );
+  } else {
+    const input = el("input", {
+      type: "text",
+      id: "answer-input",
+      placeholder: tx("typePlaceholder"),
+      "aria-label": tx("typePlaceholder"),
+      autocomplete: "off",
+      autocapitalize: "off",
+      spellcheck: "false",
+      disabled: answered,
+    });
+    if (answered) input.value = q.given;
+    answerArea = el(
+      "form",
+      {
+        class: "typed" + (retrying ? " retry" : "") + (answered ? (q.correct ? " is-correct" : " is-wrong") : ""),
+        onsubmit: (e) => {
+          e.preventDefault();
+          const value = input.value;
+          if (!value.trim()) return;
+          input.value = "";
+          answer(value);
+        },
+      },
+      [
+        el("span", { class: "tries", text: s.attempt(Math.min(q.tries.length + (answered ? 0 : 1), MAX_TRIES), MAX_TRIES) }),
+        input,
+        el("button", { class: "btn primary", type: "submit", disabled: answered, text: s.check }),
+        el("button", { class: "btn ghost", type: "button", disabled: answered, text: s.skip, onclick: () => answer(null) }),
+      ]
+    );
+  }
+
+  const hints = el(
+    "ul",
+    { class: "hints", "aria-live": "polite" },
+    Array.from({ length: q.hints }, (_, i) =>
+      el("li", {}, [el("span", { class: "hint-label", text: tx("hintLabels")[i] }), el("span", { text: hintText(q, i) })])
+    )
+  );
+
+  return el("section", { class: fx ? `quiz fx-${fx.kind}` : "quiz", style: fx && `--fx-t: ${Math.round(performance.now() - fx.at)}ms` }, [
+    el("div", { class: "quiz-head" }, [
+      el("span", { class: `badge level-${state.level}`, text: s.levels[state.level].name }),
+      el("span", { class: "counter", text: s.question(state.index + 1, state.round.length) }),
+      state.timed && !state.mp && el("span", { class: "stopwatch", id: "stopwatch", role: "timer", "aria-label": s.timerLabel, text: formatTime(elapsedMs()) }),
+      el("button", { class: "link", type: "button", text: s.quit, onclick: goHome }),
+    ]),
+    state.mp && renderMpBar(),
+    el(
+      "div",
+      { class: "progress", "aria-hidden": "true" },
+      state.round.map((r, i) => {
+        let cls = "dot";
+        if (r.correct === true) cls += " ok";
+        else if (r.correct === false) cls += " ko";
+        else if (i === state.index) cls += " now";
+        if (i === state.index) cls += " cur";
+        return el("span", { class: cls });
+      })
+    ),
+    el("h2", { class: "prompt", text: tx("whichCountry") }),
+    el("div", { class: "flag-box" }, [
+      el("div", { class: "postcard" }, [
+        picture(q.country, "flag", tx("flagAlt")),
+        answered && el("span", { class: `verdict ${q.correct ? "ok" : "ko"}`, "aria-hidden": "true", text: q.correct ? "✓" : "✗" }),
+        fx && fx.kind === "ok" && el("span", { class: "fx-points", "aria-hidden": "true", text: `+${state.mp ? q.points : pointsFor(true, q.hints)}` }),
+      ]),
+    ]),
+    hints,
+    answerArea,
+    el("div", { class: "quiz-foot" }, [
+      el("button", {
+        class: "btn hint-btn",
+        type: "button",
+        id: "hint-btn",
+        disabled: answered || hintsLeft === 0,
+        text: hintsLeft === 0 ? s.noHints : s.hint(hintsLeft),
+        title: s.hintCost,
+        onclick: useHint,
+      }),
+      retrying &&
+        el("p", {
+          class: "feedback ko",
+          role: "status",
+          text: s.retry(q.tries[q.tries.length - 1], MAX_TRIES - q.tries.length),
+        }),
+      answered &&
+        el("p", {
+          class: `feedback ${q.correct ? "ok" : "ko"}`,
+          role: "status",
+          text: q.correct ? `${s.correct} +${state.mp ? q.points : pointsFor(true, q.hints)}` : (q.timedOut ? s.timeUp : s.wrong)(nameOf(q.country)),
+        }),
+      answered && state.mp && renderMpWait(),
+      answered &&
+        !state.mp &&
+        el("button", {
+          class: "btn primary",
+          type: "button",
+          id: "next-btn",
+          text: isLast ? s.seeResults : s.next,
+          onclick: next,
+        }),
+    ]),
+  ]);
+}
+
+function renderResults() {
+  const s = t();
+  const score = state.round.filter((r) => r.correct).length;
+  const hintsUsed = state.round.reduce((sum, r) => sum + r.hints, 0);
+
+  return el("section", { class: "results" }, [
+    el("div", { class: `stamp ${score >= 3 ? "pass" : "fail"}` }, [
+      el("span", { class: "stamp-top", text: "Flag Study ✈" }),
+      el("h2", { class: "score", text: s.resultTitle(score) }),
+      el("span", { class: "stamp-bottom", text: s.levels[state.level].name }),
+    ]),
+    el("p", { class: "result-msg", text: s.resultMsg[score] }),
+    el("p", { class: "points", text: s.points(roundPoints()) }),
+    el("p", { class: "result-meta" }, [
+      el("span", { text: s.hintsUsed(hintsUsed) }),
+      state.timed && el("span", { text: s.time(formatTime(elapsedMs(), true)) }),
+      state.newBest && el("span", { class: "new-best", text: s.newBest }),
+    ]),
+    el("h3", { text: s.review }),
+    el(
+      "ul",
+      { class: "review" },
+      state.round.map((r) =>
+        el("li", { class: r.correct ? "ok" : "ko" }, [
+          picture(r.country, "thumb"),
+          el("div", {}, [
+            el("strong", { text: nameOf(r.country) }),
+            clueLine(r.country),
+            !r.correct && el("span", { class: "given", text: s.yourAnswer(reviewAnswer(r) || s.noAnswer) }),
+            r.correct && r.tries.length > 1 && el("span", { class: "given", text: s.onTry(r.tries.length) }),
+            state.timed && el("span", { class: "given", text: `⏱ ${formatTime(r.ms, true)}` }),
+          ]),
+          el("span", { class: "pts", text: `+${pointsFor(r.correct, r.hints)}` }),
+          el("span", { class: "mark", "aria-hidden": "true", text: r.correct ? "✓" : "✗" }),
+        ])
+      )
+    ),
+    el("div", { class: "actions" }, [
+      el("button", { class: "btn primary", type: "button", id: "again-btn", text: s.again, onclick: () => startRound(state.level) }),
+      el("button", { class: "btn", type: "button", text: s.changeLevel, onclick: goHome }),
+    ]),
+  ]);
+}
+
+// En opción múltiple la respuesta dada se muestra en el idioma actual.
+function reviewAnswer(r) {
+  if (!r.givenCode) return r.tries.join(", ");
+  return nameOf(items().find((c) => c.code === r.givenCode));
+}
+
+function render() {
+  document.documentElement.lang = state.lang;
+  document.querySelectorAll(".lang button").forEach((b) => {
+    b.setAttribute("aria-pressed", String(b.dataset.lang === state.lang));
+  });
+
+  const typed = document.getElementById("answer-input");
+  const draft = typed && !typed.disabled ? typed.value : "";
+
+  const screens = { home: renderHome, quiz: renderQuiz, results: renderResults, lobby: renderLobby, mpresults: renderMpResults };
+  const active = document.activeElement && document.activeElement.id;
+  const screen = screens[state.screen]();
+  app.replaceChildren(screen);
+
+  if (state.screen === "quiz") {
+    const q = state.round[state.index];
+    if (q.correct !== null) document.getElementById("next-btn")?.focus();
+    else if (!q.options) {
+      const input = document.getElementById("answer-input");
+      input.value = draft;
+      input.focus();
+    }
+  } else if (state.screen === "results") {
+    document.getElementById("again-btn").focus({ preventScroll: true });
+  } else if (active === "mp-name" || active === "mp-code" || active === "timer-toggle") {
+    document.getElementById(active)?.focus();
+  }
+}
+
+// ---------- Eventos globales ----------
+
+document.querySelectorAll(".lang button").forEach((b) =>
+  b.addEventListener("click", () => {
+    state.lang = b.dataset.lang;
+    store.set("lang", state.lang);
+    render();
+  })
+);
+
+document.getElementById("brand").addEventListener("click", goHome);
+
+document.addEventListener("keydown", (e) => {
+  if (state.screen !== "quiz" || e.metaKey || e.ctrlKey || e.altKey) return;
+  const q = state.round[state.index];
+  const answered = q.correct !== null;
+  const typing = e.target instanceof HTMLInputElement;
+
+  if (e.key === "Enter" && answered) {
+    e.preventDefault();
+    next();
+  } else if (!answered && !typing) {
+    if (q.options && /^[1-4]$/.test(e.key)) answer(q.options[Number(e.key) - 1]);
+    else if (e.key.toLowerCase() === "h") useHint();
+  }
+});
+
+render();
+initMultiplayer();
