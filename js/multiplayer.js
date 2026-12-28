@@ -358,7 +358,10 @@ function renderMpHome() {
 
 function renderLobby() {
   const s = t();
-  const urls = mp.urls.length ? mp.urls : [location.origin];
+  // En la computadora que arranca el juego se enseñan sus direcciones de red local; si la
+  // página se abrió desde otra dirección (un hosting, un túnel), la que vale es esa.
+  const atHome = /^(localhost|127\.|\[::1\])/.test(location.host);
+  const urls = atHome && mp.urls.length ? mp.urls : [location.origin];
   return el("section", { class: "lobby" }, [
     el("p", { class: "kicker", text: `${s.mpTitle} · ${s.topicNames[mp.snap.topic]} · ${s.levels[mp.snap.level].name}` }),
     el("h1", { class: "hero", text: s.lobbyWaiting }),

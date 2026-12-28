@@ -1,0 +1,12 @@
+{
+  "name": "trotamundos",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Quiz para estudiar banderas, tabla periódica, literatura y estados de México, con duelo en red",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
