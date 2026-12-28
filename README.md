@@ -1,12 +1,12 @@
-# flag-study
+# Trotamundos
 
-Quiz local para estudiar las banderas del mundo: tandas de 5 preguntas, tres niveles y pistas. Sin login, sin dependencias y sin build.
+Quiz para estudiar banderas del mundo, la tabla periódica, literatura y los estados de México: tandas de 5 preguntas, tres niveles, pistas y duelo en red contra otra persona. Sin login, sin dependencias y sin build.
 
 ## Descargar y jugar
 
 1. Instala [Node.js](https://nodejs.org) (la versión LTS; es lo único que hace falta).
-2. Descarga el juego: **[flag-study-main.zip](https://github.com/elionaz/flag-study/archive/refs/heads/main.zip)** y descomprímelo. (O con git: `git clone https://github.com/elionaz/flag-study.git`.)
-3. Abre una terminal dentro de la carpeta descomprimida (`flag-study-main`) y ejecuta:
+2. Descarga el juego: **[trotamundos-main.zip](https://github.com/elionaz/trotamundos/archive/refs/heads/main.zip)** y descomprímelo. (O con git: `git clone https://github.com/elionaz/trotamundos.git`.)
+3. Abre una terminal dentro de la carpeta descomprimida (`trotamundos-main`) y ejecuta:
 
    ```sh
    node server.js
@@ -54,7 +54,7 @@ Hay cuatro temas, que se eligen en la pantalla de inicio. Los niveles, las pista
 | --- | --- | --- | --- |
 | Banderas (195) | La bandera | El país | Continente, capital, primera letra |
 | Tabla periódica (118) | El símbolo | El elemento | Familia, número atómico, primera letra |
-| Literatura (60) | El título de una obra | El autor (vale el apellido) | País de origen, otra obra suya, primera letra |
+| Literatura (59) | El título de una obra | El autor (vale el apellido) | País de origen, otra obra suya, primera letra |
 | Estados de México (32) | Una descripción del estado | El estado | Región, otro dato o la capital, primera letra |
 
 - **Easy**: banderas muy conocidas, 4 opciones.

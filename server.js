@@ -1,4 +1,4 @@
-// Servidor local de Flag Study: sirve la app y coordina los duelos en red local.
+// Servidor local de Trotamundos: sirve la app y coordina los duelos en red local.
 // Sin dependencias. Arrancar con: node server.js   (PORT=xxxx para cambiar el puerto)
 const http = require("http");
 const fs = require("fs");
@@ -344,6 +344,6 @@ server.on("clientError", (err, socket) => {
 });
 
 server.listen(PORT, "0.0.0.0", () => {
-  console.log(`Flag Study en http://localhost:${PORT}`);
+  console.log(`Trotamundos en http://localhost:${PORT}`);
   for (const url of lanUrls()) console.log(`En tu red local:  ${url}`);
 });

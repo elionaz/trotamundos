@@ -526,7 +526,7 @@ function renderResults() {
 
   return el("section", { class: "results" }, [
     el("div", { class: `stamp ${score >= 3 ? "pass" : "fail"}` }, [
-      el("span", { class: "stamp-top", text: "Flag Study ✈" }),
+      el("span", { class: "stamp-top", text: "Trotamundos ✈" }),
       el("h2", { class: "score", text: s.resultTitle(score) }),
       el("span", { class: "stamp-bottom", text: s.levels[state.level].name }),
     ]),
