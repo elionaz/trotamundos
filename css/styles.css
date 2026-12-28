@@ -55,6 +55,9 @@
 
 * { box-sizing: border-box; }
 
+/* Las animaciones de acierto y error se salen un momento de la pantalla: que no la ensanchen. */
+html, body { overflow-x: hidden; overflow-x: clip; }
+
 body {
   margin: 0;
   min-height: 100vh;
@@ -879,3 +882,19 @@ img.fx-p { width: 58px; border-radius: 3px; box-shadow: 0 2px 6px rgba(0, 0, 0, 
 /* Mezcla de temas en solitario */
 .topic-tab.wide { grid-column: 1 / -1; }
 .mix-box { display: grid; gap: 8px; margin: -8px 0 18px; }
+
+/* Botones para copiar o compartir el enlace de la sala */
+.share li { display: grid; justify-items: center; gap: 8px; }
+.share-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.btn.small { min-height: 38px; padding: 6px 14px; font-size: 0.9rem; }
+
+/* Repaso con muchos jugadores en pantallas estrechas: una marca por jugador para que quepan todos */
+.mark-tick { display: none; }
+@media (max-width: 480px) {
+  .versus.many { min-width: 0; }
+  .versus.many > li { gap: 4px; padding: 8px 10px; }
+  .versus.many > li > div { min-width: 0; }
+  .versus.many .who { width: 30px; font-size: 0.62rem; text-overflow: clip; }
+  .versus.many .mark-pts { display: none; }
+  .versus.many .mark-tick { display: inline; font-size: 1.05rem; }
+}

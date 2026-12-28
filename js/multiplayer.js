@@ -24,6 +24,7 @@ const mp = {
   unloading: false,
   version: null,
   celebrated: -1, // último duelo cuyo cartel final ya se mostró
+  copied: null, // enlace de la sala recién copiado (para avisar un momento en el botón)
 };
 
 window.addEventListener("beforeunload", () => (mp.unloading = true));
@@ -438,6 +439,39 @@ function renderMpHome() {
   ]);
 }
 
+// Copia el enlace de la sala. navigator.clipboard solo existe en https o localhost; en la red
+// local (http) se recurre al método antiguo de seleccionar un campo de texto y copiar.
+async function mpCopyLink(url) {
+  let ok = false;
+  try {
+    await navigator.clipboard.writeText(url);
+    ok = true;
+  } catch {
+    const field = document.body.appendChild(el("textarea", { readonly: true, style: "position: fixed; opacity: 0" }));
+    field.value = url;
+    field.select();
+    try {
+      ok = document.execCommand("copy");
+    } catch {
+      /* sin permiso para copiar: la dirección sigue a la vista para copiarla a mano */
+    }
+    field.remove();
+  }
+  if (!ok) return;
+  mp.copied = url;
+  render();
+  setTimeout(() => {
+    if (mp.copied !== url) return;
+    mp.copied = null;
+    if (state.screen === "lobby") render();
+  }, 2000);
+}
+
+// Abre el menú de compartir del teléfono (WhatsApp, mensajes...). Si se cancela, no pasa nada.
+function mpShareLink(url) {
+  navigator.share({ title: "Trotamundos", text: t().shareText, url }).catch(() => {});
+}
+
 function renderLobby() {
   const s = t();
   const snap = mp.snap;
@@ -456,7 +490,20 @@ function renderLobby() {
     el("h1", { class: "hero", text: s.lobbyTitle }),
     el("div", { class: "room-code", "aria-label": s.mpCode }, [...mp.room].map((ch) => el("span", { text: ch }))),
     el("p", { text: s.lobbyShare }),
-    el("ul", { class: "share" }, urls.map((u) => el("li", {}, [el("code", { text: `${u}/?room=${mp.room}` })]))),
+    el(
+      "ul",
+      { class: "share" },
+      urls.map((u) => {
+        const link = `${u}/?room=${mp.room}`;
+        return el("li", {}, [
+          el("code", { text: link }),
+          el("span", { class: "share-actions" }, [
+            el("button", { class: "btn small", type: "button", text: mp.copied === link ? s.copied : s.copyLink, onclick: () => mpCopyLink(link) }),
+            navigator.share && el("button", { class: "btn small", type: "button", text: s.shareLink, onclick: () => mpShareLink(link) }),
+          ]),
+        ]);
+      })
+    ),
     el("p", { class: "duel-note", text: s.lobbyOrCode(mp.room) }),
     el("h3", { text: s.lobbyPlayers(snap.players.length, snap.maxPlayers) }),
     el(
@@ -596,7 +643,13 @@ function renderMpResults() {
   const columns = [me, ...others];
   const gone = others.filter((p) => !p.connected);
   const mark = (a) =>
-    a ? el("span", { class: `mark ${a.correct ? "ok" : "ko"}`, text: a.correct ? `+${a.points}` : "✗" }) : el("span", { class: "mark", text: "–" });
+    a
+      ? el("span", { class: `mark ${a.correct ? "ok" : "ko"}` }, [
+          // En pantallas estrechas con muchos jugadores solo cabe la marca; los puntos van en el podio.
+          el("span", { class: "mark-pts", text: a.correct ? `+${a.points}` : "✗" }),
+          el("span", { class: "mark-tick", "aria-hidden": "true", text: a.correct ? "✓" : "✗" }),
+        ])
+      : el("span", { class: "mark", text: "–" });
 
   // Mano a mano: marcador y datos de los dos. Con más jugadores: podio con todos.
   const summary = duo
